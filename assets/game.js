@@ -682,57 +682,57 @@
     });
 
     /* شريط علوي */
-    ctx.fillStyle = '#1B4F72'; ctx.fillRect(118, 100, W - 236, 68);
-    ctx.fillStyle = '#F2C94C'; ctx.font = '700 30px Cairo, sans-serif';
-    ctx.fillText('مهندس الدراسات  ·  الدراسات الاجتماعية  ·  أ. محمد جمال جاد', W / 2, 135);
+    ctx.fillStyle = '#1B4F72'; ctx.fillRect(118, 96, W - 236, 66);
+    ctx.fillStyle = '#F2C94C'; ctx.font = '700 28px Cairo, sans-serif';
+    ctx.fillText('مهندس الدراسات  ·  الدراسات الاجتماعية  ·  أ. محمد جمال جاد', W / 2, 130);
 
     /* العنوان */
-    ctx.fillStyle = '#12364f'; ctx.font = '900 76px Cairo, sans-serif';
+    ctx.fillStyle = '#12364f'; ctx.font = '900 70px Cairo, sans-serif';
     ctx.lineWidth = 2; ctx.strokeStyle = '#12364f';
-    ctx.strokeText('شهادة عبقري الدراسات', W / 2, 232);
-    ctx.fillText('شهادة عبقري الدراسات', W / 2, 232);
-    ctx.fillStyle = '#C62828'; ctx.font = '700 27px Cairo, sans-serif';
-    ctx.fillText('لعبة عباقرة الدراسات مع مستر جاد  —  الصف الرابع الابتدائي', W / 2, 286);
+    ctx.strokeText('شهادة عبقري الدراسات', W / 2, 224);
+    ctx.fillText('شهادة عبقري الدراسات', W / 2, 224);
+    ctx.fillStyle = '#C62828'; ctx.font = '700 24px Cairo, sans-serif';
+    ctx.fillText('لعبة عباقرة الدراسات مع مستر جاد  —  الصف الرابع الابتدائي', W / 2, 308);
 
     ctx.strokeStyle = 'rgba(27,79,114,.3)'; ctx.lineWidth = 3;
-    ctx.beginPath(); ctx.moveTo(320, 316); ctx.lineTo(W - 320, 316); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(320, 344); ctx.lineTo(W - 320, 344); ctx.stroke();
 
     /* الاسم */
     ctx.fillStyle = '#5f7280'; ctx.font = '600 27px Cairo, sans-serif';
-    ctx.fillText('تُمنح هذه الشهادة بكل فخر إلى', W / 2, 366);
-    ctx.fillStyle = '#1B4F72'; ctx.font = '900 88px Cairo, sans-serif';
+    ctx.fillText('تُمنح هذه الشهادة بكل فخر إلى', W / 2, 392);
+    ctx.fillStyle = '#1B4F72'; ctx.font = '900 84px Cairo, sans-serif';
     ctx.lineWidth = 2.4; ctx.strokeStyle = '#1B4F72';
-    ctx.strokeText(S.name || 'بطل الدراسات', W / 2, 440);
-    ctx.fillText(S.name || 'بطل الدراسات', W / 2, 440);
+    ctx.strokeText(S.name || 'بطل الدراسات', W / 2, 464);
+    ctx.fillText(S.name || 'بطل الدراسات', W / 2, 464);
     ctx.strokeStyle = '#D4AC0D'; ctx.lineWidth = 4;
     const nm = ctx.measureText(S.name || '').width;
     const nw = Math.min(820, Math.max(420, nm + 220));
-    ctx.beginPath(); ctx.moveTo(W / 2 - nw / 2, 492); ctx.lineTo(W / 2 + nw / 2, 492); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(W / 2 - nw / 2, 542); ctx.lineTo(W / 2 + nw / 2, 542); ctx.stroke();
 
     /* النص */
     const ex = S.exam || { score: 0, total: G.exam.length, grade: '—' };
-    ctx.fillStyle = '#2b3d4a'; ctx.font = '600 29px Cairo, sans-serif';
-    ctx.fillText('لإتمامه ' + ar(TOTAL_STAGES) + ' مرحلة من مراحل مراجعة منهج الدراسات الاجتماعية بنجاح،', W / 2, 552);
-    ctx.fillText('وحصوله على ' + ar(totalStars()) + ' نجمة من ' + ar(MAX_STARS) + ' نجمة،', W / 2, 596);
-    ctx.fillText('واجتيازه الامتحان الشامل بنتيجة ' + ar(ex.score) + ' من ' + ar(ex.total) + ' — تقدير: ' + ex.grade, W / 2, 640);
+    ctx.fillStyle = '#2b3d4a'; ctx.font = '600 28px Cairo, sans-serif';
+    ctx.fillText('لإتمامه ' + ar(TOTAL_STAGES) + ' مرحلة من مراحل مراجعة منهج الدراسات الاجتماعية بنجاح،', W / 2, 584);
+    ctx.fillText('وحصوله على ' + ar(totalStars()) + ' نجمة من ' + ar(MAX_STARS) + ' نجمة،', W / 2, 628);
+    ctx.fillText('واجتيازه الامتحان الشامل بنتيجة ' + ar(ex.score) + ' من ' + ar(ex.total) + ' — تقدير: ' + ex.grade, W / 2, 672);
 
     /* النجوم */
     ctx.fillStyle = '#8a6b00'; ctx.font = '700 25px Cairo, sans-serif';
-    ctx.fillText('نجوم المراحل', W / 2, 690);
+    ctx.fillText('نجوم المراحل', W / 2, 718);
     const stars = totalStars(), perRow = 14, gap = 44, r = 12;
     for (let row = 0; row < 3; row++) {
       const rowStars = Math.min(perRow, Math.max(0, stars - row * perRow));
-      const y = 726 + row * 34;
+      const y = 750 + row * 30;
       const startX = W / 2 + ((perRow - 1) * gap) / 2;
       for (let i = 0; i < perRow; i++) drawStar(ctx, startX - i * gap, y, r, i < rowStars ? '#D4AC0D' : '#e8dcc0');
     }
 
     /* الختم */
-    const sx = 300, sy = 900;
-    ctx.beginPath(); ctx.arc(sx, sy, 82, 0, Math.PI * 2);
+    const sx = 296, sy = 914;
+    ctx.beginPath(); ctx.arc(sx, sy, 76, 0, Math.PI * 2);
     ctx.fillStyle = 'rgba(212,172,13,.1)'; ctx.fill();
     ctx.strokeStyle = '#D4AC0D'; ctx.lineWidth = 6; ctx.stroke();
-    ctx.beginPath(); ctx.arc(sx, sy, 66, 0, Math.PI * 2); ctx.strokeStyle = 'rgba(198,40,40,.55)'; ctx.lineWidth = 3; ctx.stroke();
+    ctx.beginPath(); ctx.arc(sx, sy, 60, 0, Math.PI * 2); ctx.strokeStyle = 'rgba(198,40,40,.55)'; ctx.lineWidth = 3; ctx.stroke();
     ctx.fillStyle = '#8a6b00'; ctx.font = '800 24px Cairo, sans-serif';
     ctx.fillText('مهندس', sx, sy - 22);
     ctx.fillText('الدراسات', sx, sy + 6);
@@ -741,20 +741,20 @@
 
     /* التوقيع */
     ctx.fillStyle = '#12364f'; ctx.font = '700 28px Cairo, sans-serif';
-    ctx.fillText('أ. محمد جمال جاد', W - 300, 856);
+    ctx.fillText('أ. محمد جمال جاد', W - 300, 868);
     ctx.strokeStyle = '#12364f'; ctx.lineWidth = 3;
-    ctx.beginPath(); ctx.moveTo(W - 460, 884); ctx.lineTo(W - 140, 884); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(W - 460, 896); ctx.lineTo(W - 140, 896); ctx.stroke();
     ctx.fillStyle = '#5f7280'; ctx.font = '600 21px Cairo, sans-serif';
-    ctx.fillText('مدرس الدراسات الاجتماعية  ·  ' + T.phone, W - 300, 916);
+    ctx.fillText('مدرس الدراسات الاجتماعية  ·  ' + T.phone, W - 300, 928);
 
     /* التاريخ */
     ctx.fillStyle = '#5f7280'; ctx.font = '600 23px Cairo, sans-serif';
-    ctx.fillText('التاريخ: ' + arabicDate(), W / 2, 872);
+    ctx.fillText('التاريخ: ' + arabicDate(), W / 2, 884);
 
     /* التذييل */
-    ctx.fillStyle = '#1B4F72'; ctx.fillRect(118, H - 138, W - 236, 58);
+    ctx.fillStyle = '#1B4F72'; ctx.fillRect(118, H - 132, W - 236, 56);
     ctx.fillStyle = '#F2C94C'; ctx.font = '700 21px Cairo, sans-serif';
-    ctx.fillText('عباقرة الدراسات مع مستر جاد  ·  للتواصل: ' + T.phone + '  ·  mrgad-geostd.github.io/mr-gad-genius-g4', W / 2, H - 109);
+    ctx.fillText('عباقرة الدراسات مع مستر جاد  ·  للتواصل: ' + T.phone + '  ·  mrgad-geostd.github.io/mr-gad-genius-g4', W / 2, H - 104);
   }
   function drawStar(ctx, cx, cy, r, color) {
     ctx.save(); ctx.translate(cx, cy); ctx.beginPath();
