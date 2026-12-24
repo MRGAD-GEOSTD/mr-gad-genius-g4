@@ -249,12 +249,12 @@
     }
     const hasProgress = S.name && (doneCount() > 0 || S.exam);
     $('#btn-resume').hidden = !hasProgress;
-    if (hasProgress) $('#btn-start').textContent = 'ابدأ من الأول';
+    if (hasProgress) $('#btn-start').textContent = 'امسح التقدم وابدأ من الأول';
   }
   $('#btn-start') && $('#btn-start').addEventListener('click', () => {
     sfx.tap();
     if (S.name && doneCount() > 0) {
-      if (!confirm('تبدأ رحلة جديدة من الأول؟ تقدمك الحالي هيتصفر.')) return;
+      if (!confirm('متأكد؟ ده هيمسح كل تقدمك: الـ١٤ مرحلة والنجوم والمفاتيح ونتيجة الامتحان. مش هينفع نرجّعها.')) return;
       const name = S.name, avatar = S.avatar, sound = S.sound;
       S = blank(); S.name = name; S.avatar = avatar; S.sound = sound; S.started = true; save();
     }
@@ -303,44 +303,64 @@
   }
   function examUnlocked() { return doneCount() >= TOTAL_STAGES; }
 
+  const ST_POS = [[118,84],[180,70],[268,88],[315,112],[296,172],[240,158],[172,156],[105,152],[100,232],[165,224],[228,232],[300,226],[300,300],[240,300]];
+  const EXAM_POS = [180, 338];
+
+  function stationsSVG() {
+    const pts = ST_POS.concat([EXAM_POS]);
+    const line = a => a.map((p, i) => (i ? 'L' : 'M') + p[0] + ' ' + p[1]).join(' ');
+    let out = '<path d="' + line(pts) + '" fill="none" stroke="#cbb894" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="1 13"/>';
+    const donePts = pts.slice(0, Math.min(doneCount() + 1, pts.length));
+    if (donePts.length > 1) out += '<path d="' + line(donePts) + '" fill="none" stroke="#2E7D32" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" opacity=".8"/>';
+
+    G.stages.forEach(function (st, i) {
+      const p = ST_POS[i], rec = S.stages[i], unlocked = stageUnlocked(i);
+      const isDone = !!(rec && rec.done), isNext = !rec && unlocked;
+      const cls = 'st' + (isDone ? ' st-done' : '') + (isNext ? ' st-next' : '') + (unlocked ? '' : ' st-lock');
+      const fill = isDone ? '#2E7D32' : (isNext ? '#F2C94C' : (unlocked ? '#ffffff' : '#e9e4d6'));
+      const ink = isDone ? '#ffffff' : (isNext ? '#3b2f00' : (unlocked ? '#12364f' : '#5c6a73'));
+      const lbl = st.short || st.t, fs = 12.4;
+      const parts = lbl.length > 7 && lbl.indexOf(' ') > 0 ? lbl.split(' ') : [lbl];
+      const lblSvg = parts.length > 1
+        ? '<text class="st-lbl" text-anchor="middle" font-size="11.6" font-weight="800" fill="' + (unlocked ? '#12364f' : '#8d9aa4') + '"><tspan x="0" y="28">' + esc(parts[0]) + '</tspan><tspan x="0" y="41">' + esc(parts.slice(1).join(' ')) + '</tspan></text>'
+        : '<text class="st-lbl" y="30" text-anchor="middle" font-size="' + fs + '" font-weight="800" fill="' + (unlocked ? '#12364f' : '#8d9aa4') + '">' + esc(lbl) + '</text>';
+      out += '<g class="' + cls + '" data-i="' + i + '" transform="translate(' + p[0] + ',' + p[1] + ')" role="button" tabindex="0" aria-label="' + esc('المرحلة ' + ar(i + 1) + ': ' + st.t) + '">' +
+        '<rect x="-38" y="-20" width="76" height="70" fill="rgba(0,0,0,0)"/>' +
+        (isNext ? '<circle class="ping" r="14" fill="none" stroke="#F2C94C" stroke-width="3"/>' : '') +
+        '<circle class="st-dot" r="14" fill="' + fill + '" stroke="' + (isDone ? '#1e5b22' : (isNext ? '#b8860b' : '#12364f')) + '" stroke-width="2.5"' + (unlocked ? '' : ' stroke-dasharray="4 3"') + '/>' +
+        '<text y="4.7" text-anchor="middle" font-size="14" font-weight="900" fill="' + ink + '">' + ar(i + 1) + '</text>' +
+        lblSvg +
+        '</g>';
+    });
+
+    const ex = S.exam, exOk = examUnlocked();
+    const exCls = 'st st-exam' + (ex ? ' st-done' : '') + (exOk && !ex ? ' st-next' : '') + (exOk ? '' : ' st-lock');
+    out += '<g class="' + exCls + '" data-i="exam" transform="translate(' + EXAM_POS[0] + ',' + EXAM_POS[1] + ')" role="button" tabindex="0" aria-label="الامتحان الشامل">' +
+      '<rect x="-54" y="-42" width="108" height="74" fill="rgba(0,0,0,0)"/>' +
+      '<circle r="21" fill="' + (ex ? '#2E7D32' : (exOk ? '#F2C94C' : '#e9e4d6')) + '" stroke="' + (ex ? '#1e5b22' : '#b8860b') + '" stroke-width="3"/>' +
+      '<text y="7" text-anchor="middle" font-size="20" font-weight="900" fill="' + (ex ? '#ffffff' : (exOk ? '#3b2f00' : '#98a4ac')) + '">\u2605</text>' +
+      '<text class="st-lbl" y="-32" text-anchor="middle" font-size="12" font-weight="900" fill="' + (exOk ? '#7a5c00' : '#8d9aa4') + '">الامتحان الشامل</text>' +
+      '</g>';
+    return out;
+  }
+
   function renderMap() {
     const wrap = $('#map-canvas');
-    let html = '';
-    G.units.forEach((u, ui) => {
-      html += '<div class="unit-band"><span class="u-emoji">' + (ICON[u.icon] || '') + '</span>' +
-        '<span>الوحدة ' + ['الأولى','الثانية','الثالثة'][ui] + ': ' + u.title + '</span><i></i></div><div class="stage-grid">';
-      G.stages.forEach((st, i) => {
-        if (st.u !== ui) return;
-        const rec = S.stages[i];
-        const unlocked = stageUnlocked(i);
-        const cls = 'node' + (rec && rec.done ? ' done' : '') + (unlocked ? '' : ' locked') +
-          (!rec && unlocked ? ' next' : '');
-        html += '<div class="' + cls + '" data-i="' + i + '">' +
-          '<div class="n-ico">' + (ICON[st.icon] || '') + '</div>' +
-          '<div class="n-title">' + esc(st.t) + '</div>' +
-          '<div class="n-stars">' + (rec && rec.done ? starsOf(rec.stars) : (unlocked ? '☆☆☆' : '')) + '</div>' +
-          (unlocked ? '' : '<div class="n-lock">' + ICON.lock + '</div>') + '</div>';
-      });
-      html += '</div>';
-    });
-    const ex = S.exam;
-    html += '<div class="unit-band"><span class="u-emoji">' + ICON.trophy + '</span><span>الختام: الامتحان الشامل</span><i></i></div>' +
-      '<div class="stage-grid"><div class="node exam' + (examUnlocked() ? (ex ? ' done' : ' next') : ' locked') + '" data-i="exam">' +
-      '<div class="n-ico">' + (examUnlocked() ? ICON.trophy : ICON.lock) + '</div>' +
-      '<div class="n-title">امتحان نصف العام الشامل — ' + G.exam.length + ' سؤال</div>' +
-      '<div class="n-stars">' + (ex ? (ar(ex.score) + '/' + ar(ex.total)) : (examUnlocked() ? 'جاهز!' : 'كمّل المراحل الأول')) + '</div></div></div>';
-    wrap.innerHTML = html;
-    paintIcons(wrap);
+    wrap.innerHTML = '<div class="map-egypt">' + egyptMapSVG(null, stationsSVG(), false) + '</div>';
 
-    $$('#map-canvas .node').forEach(n => n.addEventListener('click', () => {
-      if (n.dataset.i === 'exam') {
-        if (!examUnlocked()) { toast('لازم تخلّص الـ١٤ مرحلة الأول '); sfx.soft(); return; }
-        startExam(); return;
-      }
-      const i = +n.dataset.i;
-      if (!stageUnlocked(i)) { toast('المرحلة دي مقفولة — خلّص اللي قبلها الأول '); sfx.soft(); return; }
-      openStage(i);
-    }));
+    $$('#map-canvas .st').forEach(function (n) {
+      const go = function () {
+        if (n.dataset.i === 'exam') {
+          if (!examUnlocked()) { toast('لازم تخلّص الـ١٤ مرحلة الأول '); sfx.soft(); return; }
+          startExam(); return;
+        }
+        const i = +n.dataset.i;
+        if (!stageUnlocked(i)) { toast('المرحلة دي مقفولة — خلّص اللي قبلها الأول '); sfx.soft(); return; }
+        openStage(i);
+      };
+      n.addEventListener('click', go);
+      n.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); } });
+    });
 
     $('#unit-progress').innerHTML = G.units.map((u, ui) => {
       const ids = G.stages.map((s, i) => s.u === ui ? i : -1).filter(i => i >= 0);
@@ -355,21 +375,32 @@
 
   /* ---------- المرحلة ---------- */
   let R = null;
+  function paintScene(n) {
+    const box = $('#stage-scene'), img = $('#stage-scene-img');
+    if (!box || !img) return;
+    box.classList.remove('on');
+    img.onload = function () { box.classList.add('on'); };
+    img.src = 'assets/stage-' + String(n).padStart(2, '0') + '.jpg';
+    img.alt = 'مشهد المرحلة ' + ar(n);
+  }
+
   function openStage(i) {
     const qs = G.questions.filter(q => q.s === i);
-    R = { mode: 'stage', idx: i, list: qs, n: 0, attempts: 0, points: 0, firstTry: 0, correct: 0 };
+    R = { mode: 'stage', idx: i, list: qs, n: 0, attempts: 0, points: 0, firstTry: 0, correct: 0, wrong: [] };
     const st = G.stages[i];
     $('#stage-kicker').textContent = 'الوحدة ' + ['الأولى','الثانية','الثالثة'][st.u] + ' · ' + G.units[st.u].title;
     $('#stage-title').textContent = 'المرحلة ' + ar(i + 1) + ': ' + st.t;
+    paintScene(i + 1);
     $('#coach').innerHTML = mrGad(120);
     show('screen-stage');
     speak(G.units[st.u].intro);
     renderQuestion();
   }
   function startExam() {
-    R = { mode: 'exam', idx: -1, list: G.exam.map(id => G.questions.find(q => q.id === id)), n: 0, attempts: 0, points: 0, firstTry: 0, correct: 0 };
+    R = { mode: 'exam', idx: -1, list: G.exam.map(id => G.questions.find(q => q.id === id)), n: 0, attempts: 0, points: 0, firstTry: 0, correct: 0, wrong: [] };
     $('#stage-kicker').textContent = 'الختام';
     $('#stage-title').textContent = 'الامتحان الشامل — ' + ar(R.list.length) + ' سؤال';
+    paintScene(TOTAL_STAGES + 1);
     $('#coach').innerHTML = mrGad(120);
     show('screen-stage');
     speak('يلا يا بطل، الامتحان الشامل! خد وقتك وفكر كويس.');
@@ -431,6 +462,7 @@
   }
   function fail(q) {
     R.attempts++; sfx.soft();
+    if (R.wrong && !R.wrong.some(function (w) { return w.id === q.id; })) R.wrong.push(q);
     const fb = $('#q-feedback');
     fb.className = 'q-feedback try show';
     let html = '<div class="fb-line">مش دي — ولا يهمك، فكر تاني. إحنا بنتعلم مع بعض.</div>';
@@ -516,8 +548,8 @@
   const EG_BRANCH = 'M231.4 99.4 Q211.5 72.1 203.6 52.8 M231.4 99.4 Q246.4 72.6 249.4 53.8';
   const EG_VIEW = '0 0 436 417';
 
-  function egyptMapSVG(highlight) {
-    const pins = MAP_ORDER.map(function (name, i) {
+  function egyptMapSVG(highlight, extra, withPins) {
+    const pins = withPins === false ? '' : MAP_ORDER.map(function (name, i) {
       const p = MAP_PINS[name];
       const on = highlight === name;
       return (on ? '<circle cx="' + p.x + '" cy="' + p.y + '" r="24" fill="rgba(212,172,13,.35)"><animate attributeName="r" values="18;26;18" dur="1.7s" repeatCount="indefinite"/></circle>' : '') +
@@ -540,10 +572,10 @@
       lbl(L.red[0], L.red[1], 'البحر الأحمر', 13, '#0d4a63', 90) +
       lbl(L.libya[0], L.libya[1], 'ليبيا', 13, '#0d4a63', -90) +
       lbl(L.sudan[0], L.sudan[1], 'السودان', 13, '#0d4a63') +
-      lbl(L.sinai[0], L.sinai[1], 'سيناء', 12, '#7a5c00') +
+      (withPins === false ? '' : lbl(L.sinai[0], L.sinai[1], 'سيناء', 12, '#7a5c00') +
       lbl(L.delta[0], L.delta[1], 'الدلتا', 12, '#1b6a92') +
-      lbl(L.nile[0], L.nile[1], 'نهر النيل', 11, '#1b6a92') +
-      pins +
+      lbl(L.nile[0], L.nile[1], 'نهر النيل', 11, '#1b6a92')) +
+      pins + (extra || '') +
       '</svg>';
   }
 
@@ -733,7 +765,33 @@
     };
     $('#btn-result-again').onclick = function () { sfx.tap(); openStage(i); };
     $('#btn-result-map').onclick = function () { sfx.tap(); renderMap(); show('screen-map'); };
+    renderWrong('#result-wrong', 'stage', i);
     show('screen-result');
+  }
+
+  function renderWrong(boxSel, mode, idx) {
+    const el = $(boxSel); if (!el) return;
+    const list = (R && R.wrong) || [];
+    if (!list.length) {
+      el.innerHTML = '<div class="wrong-empty">مفيش غلطات هنا — جاوبت كل حاجة صح من أول مرة! 🌟</div>';
+      return;
+    }
+    el.innerHTML = '<h3 class="wrong-h">غلطاتي (' + ar(list.length) + ')</h3>' +
+      list.map(function (q, k) {
+        return '<div class="wrong-item"><div class="w-q">' + ar(k + 1) + '. ' + esc(q.q) + '</div>' +
+          '<div class="w-a">الإجابة الصح: <b>' + esc(correctText(q) || q.a) + '</b></div>' +
+          (q.h ? '<div class="w-h">' + esc(q.h) + '</div>' : '') + '</div>';
+      }).join('') +
+      '<button class="btn btn-blue" id="btn-retry-wrong">عيد اللي غلطت فيه بس</button>';
+    $('#btn-retry-wrong').onclick = function () {
+      sfx.tap();
+      const qs = list.slice();
+      if (!qs.length) return;
+      R = { mode: mode, idx: idx, list: qs, n: 0, attempts: 0, points: 0, firstTry: 0, correct: 0, wrong: [] };
+      if (mode === 'exam') { $('#stage-kicker').textContent = 'مراجعة'; $('#stage-title').textContent = 'الأسئلة اللي غلطت فيها'; }
+      show('screen-stage');
+      renderQuestion();
+    };
   }
 
   function checkUnitBadge(u) {
@@ -764,6 +822,7 @@
     $('#exam-medal').innerHTML = pct >= 80 ? ICON.trophy : pct >= 50 ? ICON.medal : ICON.star;
     $('#exam-score').textContent = ar(score) + ' / ' + ar(total);
     $('#exam-grade').textContent = grade;
+    renderWrong('#exam-wrong', 'exam', -1);
     $('#exam-stats').innerHTML =
       '<div class="stat"><b>' + ar(pct) + '٪</b><span>النسبة</span></div>' +
       '<div class="stat"><b>' + ar(totalStars()) + '/' + ar(MAX_STARS) + '</b><span>نجوم المراحل</span></div>' +
@@ -976,6 +1035,22 @@
     $('#modal').classList.remove('hidden');
   });
   $('#btn-close-modal') && $('#btn-close-modal').addEventListener('click', () => $('#modal').classList.add('hidden'));
+  $('#btn-review') && $('#btn-review').addEventListener('click', function () {
+    sfx.tap();
+    if (!R || R.mode !== 'stage') {
+      $('#modal-title').textContent = 'راجع الدرس';
+      $('#modal-body').innerHTML = '<p>الامتحان الشامل بيجمع أسئلة الـ١٤ مرحلة. لو حابب تراجع، اخرج للخريطة وافتح أي مرحلة واضغط «راجع الدرس».</p>';
+      $('#modal').classList.remove('hidden');
+      return;
+    }
+    const st = G.stages[R.idx], recaps = (G.recaps && G.recaps[R.idx]) || [];
+    $('#modal-title').textContent = 'راجع الدرس: ' + st.t;
+    $('#modal-body').innerHTML =
+      (st.goal ? '<p class="rev-goal"><b>فكرة الدرس:</b> ' + esc(st.goal) + '</p>' : '') +
+      (recaps.length ? '<p class="rev-h">أهم المعلومات:</p><ul>' + recaps.map(t => '<li>' + esc(t) + '</li>').join('') + '</ul>'
+                     : '<p>مفيش ملخص للمرحلة دي.</p>');
+    $('#modal').classList.remove('hidden');
+  });
   $('#modal') && $('#modal').addEventListener('click', e => { if (e.target.id === 'modal') $('#modal').classList.add('hidden'); });
 
   /* ---------- التشغيل ---------- */
