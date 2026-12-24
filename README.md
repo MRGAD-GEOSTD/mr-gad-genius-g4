@@ -36,3 +36,24 @@ python3 -m http.server 8080
 - الأسئلة والأجوبة مأخوذة من ملزمة المراجعة الخاصة بالمستر؛ أي تعديل على الأسئلة يتم في `assets/questions.js`.
 
 للتواصل: أ. محمد جمال جاد — 01155661264
+
+---
+
+## إزاي نعمل نسخة لصف جديد (٥ خطوات)
+
+المحرك واحد لكل الصفوف. اللي بيتغير هو **ملفين بس**: `assets/config.js` و `assets/questions.js`.
+
+1. **انسخ الريبو** لريبو جديد بالاسم المنظّم: `mr-gad-genius-g5` / `-g6` / `-p2`.
+2. **عدّل `assets/config.js`**: `grade` و `gradeFull` و `introSub` و `introNote` و `metaDesc` و `certLine` و `siteUrl` و `storageKey` (لازم `storageKey` يكون مختلف لكل صف، مثال: `mrGadGeniusG5_v1`). سيب `teacher` و `phone` و `brandLine` زي ما هما.
+3. **استبدل `assets/questions.js`**: نفس الهيكل (`units` و `stages` و `questions` و `exam` و `recaps`)، بأسئلة الصف الجديد من مصادره. أنواع الأسئلة المتاحة: `mcq` / `tf` / `match` / `order` / `sort` / `compass` / `map` / `why` / `result`.
+4. **غيّر الغلاف**: حط صورة الغلاف في `assets/cover.jpg` (١٠٨٠ عرض، أقل من ٤٠٠ ك.ب) — نفس الاسم، والكود هيلقطها لوحده.
+5. **فعّل GitHub Pages** للريبو الجديد من Settings → Pages → Branch: main / root، وبعد دقيقة–دقيقتين الرابط بيشتغل: `https://mrgad-geostd.github.io/<repo-name>/`.
+
+### اللي **ثابت** ومش بيتلمس
+`assets/game.js` (المحرك) · `assets/style.css` (التصميم) · `index.html` · منطق الحفظ والشهادة والامتحان · العلامة التجارية ورقم الواتساب.
+
+### ملاحظات
+- عدد المراحل في `stages` هو اللي بيحدد عدد المراحل في الخريطة تلقائيًا.
+- `recaps` لازم يكون فيه عنصر لكل مرحلة (كارت «افتكر» قبل النتيجة).
+- `exam` جواه IDs الأسئلة اللي هتدخل الامتحان الشامل.
+- أي تعديل في `config.js` بس مش محتاج تلمس `game.js` خالص.
