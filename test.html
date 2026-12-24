@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1B4F72">
+<title>عباقرة الدراسات مع مستر جاد — رابعة ابتدائي</title>
+<meta name="description" content="لعبة تعليمية تفاعلية لمراجعة الدراسات الاجتماعية — الصف الرابع الابتدائي — مع مستر جاد. مراحل باسم الدروس، امتحان شامل، وشهادة باسم الطالب.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;900&family=Baloo+Bhaijaan+2:wght@600;800&display=swap" rel="stylesheet">
+<link rel="preload" as="image" href="assets/cover.jpg">
+<link rel="stylesheet" href="assets/style.css?v=6">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ccircle cx='50' cy='50' r='46' fill='%231B4F72'/%3E%3Ccircle cx='50' cy='50' r='30' fill='%23FDF8EE'/%3E%3Cpath d='M50 26 L58 50 L50 74 L42 50 Z' fill='%23C62828'/%3E%3C/svg%3E">
+</head>
+<body>
+
+<!-- ====== خلفية زخرفية ====== -->
+<div class="bg-art" aria-hidden="true">
+  <div class="bg-sun"></div>
+  <div class="bg-dunes"></div>
+  <div class="bg-nile"></div>
+  <div class="bg-grain"></div>
+</div>
+
+<div id="app">
+
+  <!-- ====== شريط علوي ====== -->
+  <header id="topbar" class="hidden">
+    <div class="tb-row">
+      <div class="player-pill" id="player-pill"><i data-icon="compass" id="player-avatar"></i><b id="player-name">—</b></div>
+      <div class="tb-actions">
+        <button class="icon-btn" id="btn-bell" title="الإشعارات"><i data-icon="bell"></i><span class="bell-badge hidden" id="bell-badge">0</span></button>
+        <button class="icon-btn" id="btn-sound" title="الصوت"><i data-icon="sound"></i></button>
+        <button class="chip-btn" id="btn-home" title="الخريطة"><i data-icon="map"></i><span>الخريطة</span></button>
+      </div>
+    </div>
+    <div class="tb-row">
+      <div class="hud">
+        <div class="hud-item" id="hud-stars"><i data-icon="star"></i><b>0</b><span>نجوم</span></div>
+        <div class="hud-item" id="hud-points"><i data-icon="gem"></i><b>0</b><span>نقاط</span></div>
+        <div class="hud-item" id="hud-keys"><i data-icon="key"></i><b>0</b><span>مفاتيح</span></div>
+      </div>
+    </div>
+  </header>
+
+  <!-- ====== 1) البداية ====== -->
+  <section id="screen-intro" class="screen active">
+    <div class="cover-poster hidden" id="cover-poster">
+      <img id="cover-img" src="assets/cover.jpg" alt="غلاف لعبة عباقرة الدراسات مع مستر جاد">
+    </div>
+    <div class="intro-wrap" id="intro-fallback">
+      <div class="intro-mascot" id="intro-mascot"></div>
+      <div class="intro-text">
+        <div class="brand-line">مهندس الدراسات · أ. محمد جمال جاد</div>
+        <h1 class="game-title"><span>عباقرة</span> الدراسات</h1>
+        <p class="game-sub">لعبة المراجعة الكبيرة — الصف الرابع الابتدائي</p>
+        <ul class="intro-feats">
+          <li><i data-icon="compass"></i> ١٤ مرحلة باسم دروس المنهج</li>
+          <li><i data-icon="trophy"></i> امتحان شامل في النهاية</li>
+          <li><i data-icon="medal"></i> شهادة باسمك تقدر تحمّلها وتبعتها لمستر جاد</li>
+        </ul>
+      </div>
+    </div>
+    <div class="cover-side" id="cover-side">
+      <div class="brand-line">مهندس الدراسات · أ. محمد جمال جاد</div>
+      <h2 class="cover-side-title">عباقرة الدراسات مع مستر جاد</h2>
+      <p class="cover-side-sub">لعبة مراجعة منهج الدراسات الاجتماعية للصف الرابع الابتدائي: ١٤ مرحلة باسم الدروس، امتحان شامل، وشهادة باسم الطالب.</p>
+    </div>
+    <div class="intro-actions" id="intro-actions">
+      <button class="btn btn-gold btn-lg" id="btn-start">يلا نبدأ الرحلة</button>
+      <button class="btn btn-ghost" id="btn-resume" hidden>استكمل من حيث وقفت</button>
+      <button class="btn btn-link" id="btn-howto">إزاي نلعب؟</button>
+    </div>
+  </section>
+
+  <!-- ====== 2) التسجيل ====== -->
+  <section id="screen-signup" class="screen">
+    <div class="card signup-card">
+      <h2>اكتب اسمك يا بطل ✍️</h2>
+      <p class="muted">الاسم ده اللي هيطلع على الشهادة في الآخر.</p>
+      <label class="field">
+        <span>اسمك</span>
+        <input id="input-name" type="text" maxlength="30" placeholder="مثال: أحمد محمد" autocomplete="name">
+      </label>
+      <p class="hint-line" id="name-hint">من ٣ حروف على الأقل، وممكن بالعربي أو الإنجليزي.</p>
+      <h3 class="pick-title">اختار رفيقك في الرحلة</h3>
+      <div class="companions" id="companions"></div>
+      <div class="row-actions">
+        <button class="btn btn-gold" id="btn-go">ابدأ المرحلة الأولى</button>
+        <button class="btn btn-ghost" id="btn-back-intro">رجوع</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ====== 3) الخريطة ====== -->
+  <section id="screen-map" class="screen">
+    <div class="map-head">
+      <h2>خريطة الرحلة</h2>
+      <p class="muted" id="map-sub">افتح المراحل بالترتيب، واجمع النجوم والمفاتيح.</p>
+    </div>
+    
+    <div class="map-legend"><span><i data-icon="star"></i> النجوم</span><span><i data-icon="key"></i> المفتاح</span><span><i data-icon="lock"></i> مقفولة</span></div>
+    <div class="map-canvas" id="map-canvas"></div>
+    <div class="map-foot">
+      <div class="unit-progress" id="unit-progress"></div>
+    </div>
+  </section>
+
+  <!-- ====== 4) المرحلة ====== -->
+  <section id="screen-stage" class="screen">
+    <div class="stage-head">
+      <div class="stage-title-wrap">
+        <div class="stage-kicker" id="stage-kicker">الوحدة الأولى</div>
+        <h2 id="stage-title">المرحلة</h2>
+      </div>
+      <div class="stage-progress">
+        <div class="qcount" id="qcount">سؤال ١ من ٧</div>
+        <div class="progress-bar"><i id="progress-fill"></i></div>
+      </div>
+    </div>
+
+    <div class="stage-scene" id="stage-scene">
+      <img id="stage-scene-img" alt="">
+      <div class="scene-veil"></div>
+    </div>
+
+    <div class="stage-body">
+      <div class="q-card" id="q-card">
+        <div class="q-top">
+          <span class="q-badge" id="q-badge">اختيار من متعدد</span>
+          <button class="hint-btn" id="btn-speak"><i data-icon="sound"></i> اسمع السؤال</button>
+          <button class="hint-btn" id="btn-hint"><i data-icon="eagle"></i> تلميح صقر النيل</button>
+        </div>
+        <div class="q-text" id="q-text">…</div>
+        <div class="q-hint hidden" id="q-hint"></div>
+        <div class="q-area" id="q-area"></div>
+        <div class="q-feedback" id="q-feedback"></div>
+      </div>
+      <aside class="stage-side">
+        <div class="coach" id="coach"></div>
+        <div class="coach-bubble" id="coach-bubble">أنا معاك! فكّر كويس وأنا هساعدك.</div>
+      </aside>
+    </div>
+
+    <div class="stage-foot">
+      <button class="btn btn-ghost btn-sm" id="btn-quit">خروج للمرحلة</button>
+      <button class="btn btn-blue btn-sm" id="btn-review">راجع الدرس</button>
+      <button class="btn btn-gold" id="btn-next" hidden>السؤال اللي بعده</button>
+    </div>
+  </section>
+
+  <!-- ====== 4.5) كروت افتكر ====== -->
+  <section id="screen-recap" class="screen">
+    <div class="card recap-card">
+      <div class="recap-head">
+        <div class="recap-ico" id="recap-ico"></div>
+        <div>
+          <h2>افتكر كده قبل ما تكمل</h2>
+          <p class="muted" id="recap-sub">أهم المعلومات اللي جت في المرحلة دي.</p>
+        </div>
+      </div>
+      <div class="recap-list" id="recap-list"></div>
+      <div class="recap-actions">
+        <button class="btn btn-gold" id="btn-recap-next">شوف نتيجتك</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ====== 5) نتيجة المرحلة ====== -->
+  <section id="screen-result" class="screen">
+    <div class="card result-card">
+      <div class="result-stars" id="result-stars">⭐⭐⭐</div>
+      <h2 id="result-title">مبروك!</h2>
+      <p class="result-line" id="result-line"></p>
+      <div class="result-stats" id="result-stats"></div>
+      <div class="wrong-box" id="result-wrong"></div>
+      <div class="result-actions">
+        <button class="btn btn-gold" id="btn-result-next">المرحلة اللي بعدها</button>
+        <button class="btn btn-ghost" id="btn-result-again">أعد المرحلة لتحسين النجوم</button>
+        <button class="btn btn-link" id="btn-result-map">الخريطة</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ====== 6) نتيجة الامتحان ====== -->
+  <section id="screen-exam" class="screen">
+    <div class="card result-card exam-card">
+      <div class="exam-medal" id="exam-medal"><i data-icon="medal"></i></div>
+      <h2>نتيجة الامتحان الشامل</h2>
+      <div class="exam-score" id="exam-score">٠ / ٢٠</div>
+      <div class="exam-grade" id="exam-grade">—</div>
+      <div class="result-stats" id="exam-stats"></div>
+      <div class="wrong-box" id="exam-wrong"></div>
+      <div class="result-actions">
+        <button class="btn btn-gold" id="btn-to-cert">استلم شهادتك 🎓</button>
+        <button class="btn btn-ghost" id="btn-exam-again">أعد الامتحان</button>
+        <button class="btn btn-link" id="btn-exam-map">الخريطة</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ====== 7) الشهادة ====== -->
+  <section id="screen-cert" class="screen">
+    <div class="cert-wrap">
+      <canvas id="cert-canvas" width="1600" height="1130" aria-label="شهادة عبقري الدراسات"></canvas>
+      <div class="cert-actions">
+        <button class="btn btn-gold" id="btn-download">تحميل الشهادة (صورة)</button>
+        <button class="btn btn-green" id="btn-wa">ابعت لمستر جاد على واتساب</button>
+        <button class="btn btn-blue" id="btn-share">شارك مع أصحابك</button>
+        <button class="btn btn-ghost" id="btn-print">طباعة</button>
+        <button class="btn btn-link" id="btn-cert-map">رجوع للخريطة</button>
+      </div>
+      <p class="cert-note">الشهادة باسمك ونتيجتك — تقدر تحمّلها صورة أو تطبعها وتعلّقها.</p>
+    </div>
+  </section>
+
+</div>
+
+<!-- ====== إشعارات ====== -->
+<div id="toasts" class="toasts" aria-live="polite"></div>
+<div id="notif-panel" class="panel hidden">
+  <div class="panel-head">
+    <h3>الإشعارات</h3>
+    <button class="icon-btn" id="btn-close-notif">✕</button>
+  </div>
+  <div class="panel-body" id="notif-list"></div>
+  <div class="panel-foot">
+    <button class="btn btn-link btn-sm" id="btn-enable-push">فعّل إشعارات المتصفح</button>
+  </div>
+</div>
+
+<!-- ====== نافذة مساعدة ====== -->
+<div id="modal" class="modal hidden">
+  <div class="modal-card">
+    <h3 id="modal-title">إزاي نلعب؟</h3>
+    <div id="modal-body"></div>
+    <button class="btn btn-gold" id="btn-close-modal">تمام، فهمت</button>
+  </div>
+</div>
+
+<script src="assets/config.js?v=6"></script>
+<script src="assets/mapdata.js?v=6"></script>
+<script src="assets/questions.js?v=6"></script>
+<script src="assets/game.js?v=6"></script>
+<script src="assets/test-driver.js"></script>
+</body>
+</html>
