@@ -578,6 +578,10 @@
       mapText(36.55, 27.4, 'السعودية', 11.5, '#6b6152') +
       mapText(36.9, 30.9, 'الأردن', 11, '#6b6152') +
       mapText(35.35, 25.2, 'البحر الأحمر', 11.5, '#0d4a63', -68) +
+      mapText(29.90, 26.30, 'نهر النيل', 10, '#0d4a63', -80) +
+      mapText(29.95, 31.42, 'فرع رشيد', 9.5, '#0d4a63', -8) +
+      mapText(31.95, 31.52, 'فرع دمياط', 9.5, '#0d4a63', 8) +
+      mapText(33.10, 23.55, 'بحيرة ناصر', 9.5, '#0d4a63', -72) +
       mapText(34.98, 31.30, 'فلسطين', 12, '#1b6a3a', 0, 'ps-lbl');
   }
 
@@ -597,7 +601,9 @@
     });
     const eg = MD.countries.filter(function (c) { return c.id === 'EGY'; })[0];
     if (eg) s += '<path d="' + eg.d + '" fill="#f4e3bb" stroke="#b9a878" stroke-width="1.5"/>';
-    (MD.nile || []).forEach(function (d) { s += '<path d="' + d + '" fill="none" stroke="#2b7dbb" stroke-width="3.2" stroke-linecap="round"/>'; });
+    (MD.lakes || []).forEach(function (d) { s += '<path d="' + d + '" fill="#8fd0ea" stroke="#5aa9cf" stroke-width="0.8"/>'; });
+    (MD.nile || []).forEach(function (d) { s += '<path d="' + d + '" fill="none" stroke="#2b7dbb" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/>'; });
+    (MD.branches || []).forEach(function (d) { s += '<path d="' + d + '" fill="none" stroke="#2b7dbb" stroke-width="2.4" stroke-linecap="round"/>'; });
     s += mapLabels() + palestineHeart();
 
     if (withPins !== false) {
