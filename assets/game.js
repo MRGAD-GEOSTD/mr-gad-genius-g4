@@ -303,8 +303,8 @@
   }
   function examUnlocked() { return doneCount() >= TOTAL_STAGES; }
 
-  const ST_POS = [[118,84],[180,70],[268,88],[315,112],[296,172],[240,158],[172,156],[105,152],[100,232],[165,224],[228,232],[300,226],[300,300],[240,300]];
-  const EXAM_POS = [180, 338];
+  const ST_POS = [[26.2,31.10],[28.5,30.95],[30.7,31.00],[32.35,31.00],[33.60,29.70],[30.90,29.20],[28.70,29.30],[26.30,29.20],[26.40,27.10],[28.60,27.10],[30.80,27.10],[32.90,26.90],[32.70,24.90],[30.40,24.70]];
+  const EXAM_POS = [31.6, 23.15];
 
   function stationsSVG() {
     const pts = ST_POS.concat([EXAM_POS]);
@@ -314,7 +314,7 @@
     if (donePts.length > 1) out += '<path d="' + line(donePts) + '" fill="none" stroke="#2E7D32" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" opacity=".8"/>';
 
     G.stages.forEach(function (st, i) {
-      const p = ST_POS[i], rec = S.stages[i], unlocked = stageUnlocked(i);
+      const p = mdXY(ST_POS[i][0], ST_POS[i][1]), rec = S.stages[i], unlocked = stageUnlocked(i);
       const isDone = !!(rec && rec.done), isNext = !rec && unlocked;
       const cls = 'st' + (isDone ? ' st-done' : '') + (isNext ? ' st-next' : '') + (unlocked ? '' : ' st-lock');
       const fill = isDone ? '#2E7D32' : (isNext ? '#F2C94C' : (unlocked ? '#ffffff' : '#e9e4d6'));
@@ -335,11 +335,12 @@
 
     const ex = S.exam, exOk = examUnlocked();
     const exCls = 'st st-exam' + (ex ? ' st-done' : '') + (exOk && !ex ? ' st-next' : '') + (exOk ? '' : ' st-lock');
-    out += '<g class="' + exCls + '" data-i="exam" transform="translate(' + EXAM_POS[0] + ',' + EXAM_POS[1] + ')" role="button" tabindex="0" aria-label="الامتحان الشامل">' +
-      '<rect x="-54" y="-42" width="108" height="74" fill="rgba(0,0,0,0)"/>' +
+    const exP = mdXY(EXAM_POS[0], EXAM_POS[1]);
+    out += '<g class="' + exCls + '" data-i="exam" transform="translate(' + exP[0].toFixed(1) + ',' + exP[1].toFixed(1) + ')" role="button" tabindex="0" aria-label="الامتحان الشامل">' +
+      '<rect x="-54" y="-26" width="108" height="80" fill="rgba(0,0,0,0)"/>' +
       '<circle r="21" fill="' + (ex ? '#2E7D32' : (exOk ? '#F2C94C' : '#e9e4d6')) + '" stroke="' + (ex ? '#1e5b22' : '#b8860b') + '" stroke-width="3"/>' +
       '<text y="7" text-anchor="middle" font-size="20" font-weight="900" fill="' + (ex ? '#ffffff' : (exOk ? '#3b2f00' : '#98a4ac')) + '">\u2605</text>' +
-      '<text class="st-lbl" y="-32" text-anchor="middle" font-size="12" font-weight="900" fill="' + (exOk ? '#7a5c00' : '#8d9aa4') + '">الامتحان الشامل</text>' +
+      '<text class="st-lbl" y="38" text-anchor="middle" font-size="12" font-weight="900" fill="' + (exOk ? '#7a5c00' : '#8d9aa4') + '">الامتحان الشامل</text>' +
       '</g>';
     return out;
   }
@@ -534,49 +535,70 @@
       else { g.classList.add('bad'); fail(q); }
     }));
   }
+  /* ---------- خريطة مصر والمنطقة (GeoPandas → SVG) ---------- */
+  const MD = window.MAPDATA;
+  function mdXY(lon, lat) {
+    const R = 6378137, b = MD.bounds;
+    const x = lon * Math.PI / 180 * R;
+    const y = Math.log(Math.tan(Math.PI / 4 + lat * Math.PI / 360)) * R;
+    return [(x - b[0]) / (b[2] - b[0]) * MD.w, (b[3] - y) / (b[3] - b[1]) * MD.h];
+  }
   const MAP_PINS = {
-    'الإسكندرية': { x: 192.3, y: 57.7 },
-    'القاهرة': { x: 231.3, y: 99.2 },
-    'أسوان': { x: 280.5, y: 296.1 },
-    'جبل سانت كاترين': { x: 311.7, y: 148.5 },
-    'الوادي الجديد': { x: 210.8, y: 251.5 },
+    'الإسكندرية': [29.92, 31.20],
+    'القاهرة': [31.24, 30.04],
+    'أسوان': [32.90, 24.09],
+    'جبل سانت كاترين': [33.95, 28.55],
+    'الوادي الجديد': [30.55, 25.44]
   };
   const MAP_ORDER = ['الإسكندرية', 'القاهرة', 'أسوان', 'جبل سانت كاترين', 'الوادي الجديد'];
+  const HEART_D = 'M12 21s-7.2-4.7-9.5-9.2C.7 8.2 2.4 4.6 5.9 4.6c2.1 0 3.4 1.1 4.1 2.3.7-1.2 2-2.3 4.1-2.3 3.5 0 5.2 3.6 3.4 7.2C15.2 16.3 12 21 12 21z';
 
-  const EG_LAND = 'M398.0 365.3 L388.3 365.3 L378.6 365.3 L368.9 365.3 L359.2 365.3 L349.5 365.3 L339.8 365.3 L330.0 365.3 L320.3 365.3 L310.6 365.3 L300.9 365.3 L291.2 365.3 L281.5 365.3 L271.8 365.3 L262.1 365.3 L252.4 365.3 L242.7 365.3 L237.1 365.3 L238.1 362.4 L238.7 360.3 L238.0 358.9 L236.1 358.5 L234.9 358.9 L232.0 365.1 L230.5 365.4 L227.0 365.4 L215.7 365.3 L204.4 365.3 L193.1 365.3 L181.8 365.3 L170.5 365.3 L159.2 365.3 L147.9 365.3 L136.6 365.3 L125.3 365.3 L114.0 365.3 L102.7 365.3 L91.4 365.3 L80.1 365.3 L68.8 365.3 L57.5 365.3 L46.2 365.3 L46.2 357.9 L46.2 350.5 L46.2 343.0 L46.2 335.6 L46.2 328.2 L46.2 320.8 L46.2 313.4 L46.2 305.9 L46.2 298.5 L46.2 291.1 L46.2 283.7 L46.2 276.2 L46.2 268.8 L46.2 261.4 L46.2 254.0 L46.2 246.5 L46.2 239.1 L46.2 231.7 L46.2 224.3 L46.2 216.8 L46.2 209.4 L46.2 202.0 L46.2 194.6 L46.2 187.1 L46.2 179.7 L46.2 172.3 L46.2 164.9 L46.2 157.5 L46.2 150.0 L46.2 142.6 L46.2 135.2 L46.2 127.8 L45.9 126.4 L44.3 121.3 L42.8 114.9 L41.2 107.0 L41.0 104.5 L38.2 96.4 L38.0 94.1 L38.7 92.4 L43.2 85.6 L44.5 82.3 L45.6 78.3 L46.0 75.0 L44.7 70.1 L43.2 65.6 L42.6 61.1 L42.4 56.6 L44.7 53.5 L47.5 50.7 L48.5 48.9 L50.1 46.9 L51.2 46.0 L53.5 50.0 L58.1 50.7 L73.2 47.1 L89.9 50.7 L99.1 52.1 L113.3 55.2 L121.9 60.6 L124.3 61.3 L130.5 61.2 L134.6 64.4 L150.8 66.0 L159.4 69.5 L164.3 72.4 L167.3 73.3 L169.9 73.1 L173.4 72.1 L177.8 70.1 L182.6 67.3 L192.6 60.1 L196.2 58.9 L198.5 59.2 L201.3 59.1 L202.5 57.2 L203.9 55.8 L204.9 54.3 L206.4 52.5 L211.6 52.0 L222.0 48.9 L220.9 50.4 L211.4 53.9 L215.4 54.3 L219.6 53.1 L224.3 52.4 L225.2 50.9 L225.8 48.1 L226.7 47.7 L230.0 48.2 L239.8 52.5 L242.2 52.6 L249.1 50.3 L250.6 49.8 L252.8 51.1 L257.9 56.4 L256.1 56.3 L250.7 51.7 L250.2 54.0 L247.1 58.0 L251.0 59.7 L254.1 60.4 L255.8 62.6 L256.9 64.6 L260.0 63.7 L262.2 61.0 L261.1 59.5 L260.3 57.9 L261.3 57.9 L263.4 59.2 L269.6 64.3 L271.7 65.4 L274.1 65.2 L279.2 63.8 L280.6 64.0 L287.3 62.1 L288.1 63.5 L289.2 64.9 L294.6 63.3 L303.2 63.3 L310.2 61.7 L318.3 57.6 L318.9 57.0 L319.3 58.0 L320.3 60.8 L322.8 67.8 L324.9 73.3 L327.5 81.0 L328.4 83.9 L328.7 86.0 L332.5 94.4 L334.8 101.3 L336.5 106.9 L338.8 115.1 L339.8 118.0 L338.2 119.5 L334.8 124.8 L331.3 141.8 L326.3 155.0 L325.7 163.3 L324.9 166.3 L322.5 170.5 L319.6 174.6 L314.4 172.5 L306.0 165.3 L301.0 158.4 L295.8 153.9 L290.8 148.1 L289.4 143.8 L289.5 141.1 L287.3 134.5 L285.7 131.4 L279.6 124.3 L277.9 120.5 L276.6 118.9 L275.2 116.5 L273.0 107.4 L270.6 101.6 L267.9 103.2 L268.4 105.6 L266.0 109.0 L264.5 112.9 L265.6 116.1 L270.6 121.0 L271.6 123.1 L272.8 127.7 L272.6 134.0 L273.4 136.2 L277.1 140.8 L278.4 143.6 L279.2 146.0 L280.5 148.1 L284.1 152.2 L289.4 159.9 L294.5 165.2 L298.1 167.7 L299.6 170.2 L300.0 176.7 L299.7 179.8 L302.9 185.7 L304.1 188.6 L307.2 191.0 L308.6 193.8 L309.9 198.3 L311.8 211.5 L314.5 214.7 L322.8 232.1 L329.8 243.2 L333.1 251.4 L338.3 261.4 L348.4 283.4 L354.4 290.1 L356.8 293.9 L361.1 296.9 L365.8 301.1 L361.3 300.7 L360.2 301.0 L358.6 301.7 L357.9 304.3 L357.6 306.4 L358.1 317.5 L359.3 323.2 L363.3 333.9 L366.2 337.1 L367.7 339.2 L369.7 340.7 L379.0 344.4 L384.5 352.2 L396.8 362.0 L398.0 364.7 L398.0 365.3 Z';
-  const EG_NILE = 'M280.5 296.1 C279.2 287.3 278.7 256.8 272.8 243.2 C266.9 229.6 252.2 222.6 245.0 214.4 C237.8 206.2 234.3 202.4 229.6 193.9 C224.9 185.5 217.5 174.1 216.9 163.5 C216.3 152.9 223.4 141.2 225.8 130.5 C228.2 119.8 230.5 104.6 231.4 99.4';
-  const EG_BRANCH = 'M231.4 99.4 Q211.5 72.1 203.6 52.8 M231.4 99.4 Q246.4 72.6 249.4 53.8';
-  const EG_VIEW = '0 0 436 417';
+  function mapText(lon, lat, txt, size, fill, rot, extraCls) {
+    const p = mdXY(lon, lat);
+    return '<text x="' + p[0].toFixed(1) + '" y="' + p[1].toFixed(1) + '" text-anchor="middle" font-size="' + size +
+      '" font-weight="800" fill="' + fill + '" font-family="Cairo,sans-serif" class="map-lbl' + (extraCls ? ' ' + extraCls : '') + '"' +
+      (rot ? ' transform="rotate(' + rot + ' ' + p[0].toFixed(1) + ' ' + p[1].toFixed(1) + ')"' : '') + '>' + txt + '</text>';
+  }
+
+  function mapLabels() {
+    return mapText(30.6, 32.15, 'البحر المتوسط', 13, '#0d4a63') +
+      mapText(24.62, 27.6, 'ليبيا', 13, '#6b6152', -90) +
+      mapText(27.6, 21.95, 'السودان', 13, '#6b6152') +
+      mapText(36.55, 27.4, 'السعودية', 11.5, '#6b6152') +
+      mapText(36.9, 30.9, 'الأردن', 11, '#6b6152') +
+      mapText(35.35, 25.2, 'البحر الأحمر', 11.5, '#0d4a63', -68) +
+      mapText(35.15, 32.52, 'فلسطين', 12.5, '#1b6a3a', 0, 'ps-lbl');
+  }
+
+  function palestineHeart() {
+    const p = mdXY(35.28, 31.98);
+    return '<g transform="translate(' + (p[0] - 8).toFixed(1) + ',' + (p[1] - 7).toFixed(1) + ')">' +
+      '<g class="ps-heart" transform="scale(.62)"><path d="' + HEART_D + '" fill="#e53935" stroke="#ffffff" stroke-width="2"/></g></g>';
+  }
 
   function egyptMapSVG(highlight, extra, withPins) {
-    const pins = withPins === false ? '' : MAP_ORDER.map(function (name, i) {
-      const p = MAP_PINS[name];
-      const on = highlight === name;
-      return (on ? '<circle cx="' + p.x + '" cy="' + p.y + '" r="24" fill="rgba(212,172,13,.35)"><animate attributeName="r" values="18;26;18" dur="1.7s" repeatCount="indefinite"/></circle>' : '') +
-        '<circle cx="' + p.x + '" cy="' + p.y + '" r="14" fill="' + (on ? '#D4AC0D' : '#ffffff') + '" stroke="#12364f" stroke-width="2.5"/>' +
-        '<text x="' + p.x + '" y="' + (p.y + 5) + '" text-anchor="middle" font-size="13" font-weight="800" fill="' + (on ? '#3b2f00' : '#12364f') + '" font-family="Cairo,sans-serif">' + ar(i + 1) + '</text>';
-    }).join('');
+    let s = '<svg viewBox="0 0 ' + MD.w + ' ' + MD.h + '" role="img" aria-label="خريطة مصر والمنطقة">' +
+      '<rect x="0" y="0" width="' + MD.w + '" height="' + MD.h + '" fill="#a9d8ea"/>';
+    MD.countries.forEach(function (c) {
+      if (c.id === 'EGY') return;
+      const ps = c.id === 'PSE';
+      s += '<path d="' + c.d + '" fill="' + (ps ? '#cfe8c8' : '#e8dcc0') + '" stroke="' + (ps ? '#4c9a5a' : '#c9ba96') + '" stroke-width="1.1"/>';
+    });
+    const eg = MD.countries.filter(function (c) { return c.id === 'EGY'; })[0];
+    if (eg) s += '<path d="' + eg.d + '" fill="#f4e3bb" stroke="#b9a878" stroke-width="1.5"/>';
+    (MD.nile || []).forEach(function (d) { s += '<path d="' + d + '" fill="none" stroke="#2b7dbb" stroke-width="3.2" stroke-linecap="round"/>'; });
+    s += mapLabels() + palestineHeart();
 
-    const lbl = function (x, y, txt, size, fill, rot) {
-      return '<text x="' + x + '" y="' + y + '" text-anchor="middle" font-size="' + size + '" font-weight="800" fill="' + fill + '" font-family="Cairo,sans-serif"' +
-        (rot ? ' transform="rotate(' + rot + ' ' + x + ' ' + y + ')"' : '') + '>' + txt + '</text>';
-    };
-    const L = {"med": [206.5, 23.0], "red": [366, 226], "libya": [30, 200], "sudan": [200.6, 393.0], "sinai": [310.1, 105.7], "delta": [258, 80], "nile": [258, 206]};
-
-    return '<svg viewBox="' + EG_VIEW + '" role="img" aria-label="خريطة مبسطة لمصر">' +
-      '<rect x="0" y="0" width="436" height="417" fill="#a9d8ea"/>' +
-      '<path d="' + EG_LAND + '" fill="#f2e0b6" stroke="#b9a878" stroke-width="2"/>' +
-      '<path d="' + EG_NILE + '" fill="none" stroke="#2b7dbb" stroke-width="6" stroke-linecap="round"/>' +
-      '<path d="' + EG_BRANCH + '" fill="none" stroke="#2b7dbb" stroke-width="4" stroke-linecap="round"/>' +
-      lbl(L.med[0], L.med[1], 'البحر المتوسط', 15, '#0d4a63') +
-      lbl(L.red[0], L.red[1], 'البحر الأحمر', 13, '#0d4a63', 90) +
-      lbl(L.libya[0], L.libya[1], 'ليبيا', 13, '#0d4a63', -90) +
-      lbl(L.sudan[0], L.sudan[1], 'السودان', 13, '#0d4a63') +
-      (withPins === false ? '' : lbl(L.sinai[0], L.sinai[1], 'سيناء', 12, '#7a5c00') +
-      lbl(L.delta[0], L.delta[1], 'الدلتا', 12, '#1b6a92') +
-      lbl(L.nile[0], L.nile[1], 'نهر النيل', 11, '#1b6a92')) +
-      pins + (extra || '') +
-      '</svg>';
+    if (withPins !== false) {
+      s += MAP_ORDER.map(function (name, i) {
+        const p = mdXY(MAP_PINS[name][0], MAP_PINS[name][1]);
+        const on = highlight === name;
+        return (on ? '<circle cx="' + p[0].toFixed(1) + '" cy="' + p[1].toFixed(1) + '" r="20" fill="rgba(212,172,13,.35)"><animate attributeName="r" values="15;23;15" dur="1.7s" repeatCount="indefinite"/></circle>' : '') +
+          '<circle cx="' + p[0].toFixed(1) + '" cy="' + p[1].toFixed(1) + '" r="11" fill="' + (on ? '#D4AC0D' : '#ffffff') + '" stroke="#12364f" stroke-width="2.2"/>' +
+          '<text x="' + p[0].toFixed(1) + '" y="' + (p[1] + 4).toFixed(1) + '" text-anchor="middle" font-size="11.5" font-weight="800" fill="' + (on ? '#3b2f00' : '#12364f') + '" font-family="Cairo,sans-serif">' + ar(i + 1) + '</text>';
+      }).join('');
+    }
+    return s + (extra || '') + '</svg>';
   }
 
   function renderMapQ(q, area) {
