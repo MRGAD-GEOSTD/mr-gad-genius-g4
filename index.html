@@ -124,7 +124,8 @@
       <div class="q-card" id="q-card">
         <div class="q-top">
           <span class="q-badge" id="q-badge">اختيار من متعدد</span>
-          <button class="hint-btn" id="btn-hint"><i data-icon="eagle"></i> تلميح صقر النيل <b id="hint-cost">−٢٠</b></button>
+          <button class="hint-btn" id="btn-speak"><i data-icon="sound"></i> اسمع السؤال</button>
+          <button class="hint-btn" id="btn-hint"><i data-icon="eagle"></i> تلميح صقر النيل</button>
         </div>
         <div class="q-text" id="q-text">…</div>
         <div class="q-hint hidden" id="q-hint"></div>
@@ -140,6 +141,23 @@
     <div class="stage-foot">
       <button class="btn btn-ghost btn-sm" id="btn-quit">خروج للمرحلة</button>
       <button class="btn btn-gold" id="btn-next" hidden>السؤال اللي بعده</button>
+    </div>
+  </section>
+
+  <!-- ====== 4.5) كروت افتكر ====== -->
+  <section id="screen-recap" class="screen">
+    <div class="card recap-card">
+      <div class="recap-head">
+        <div class="recap-ico" id="recap-ico"></div>
+        <div>
+          <h2>افتكر كده قبل ما تكمل</h2>
+          <p class="muted" id="recap-sub">أهم المعلومات اللي جت في المرحلة دي.</p>
+        </div>
+      </div>
+      <div class="recap-list" id="recap-list"></div>
+      <div class="recap-actions">
+        <button class="btn btn-gold" id="btn-recap-next">شوف نتيجتك</button>
+      </div>
     </div>
   </section>
 
