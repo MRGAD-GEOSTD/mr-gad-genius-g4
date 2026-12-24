@@ -229,6 +229,13 @@
   /* ---------- البداية ---------- */
   function initIntro() {
     $('#intro-mascot').innerHTML = mrGad(240);
+    const cov = $('#cover-img');
+    if (cov) {
+      const onOk = () => { if (cov.naturalWidth > 20) { $('#cover-poster').classList.remove('hidden'); $('#intro-fallback').classList.add('hidden'); document.getElementById('screen-intro').classList.add('poster-on'); } };
+      cov.addEventListener('load', onOk);
+      cov.addEventListener('error', () => { $('#cover-poster').classList.add('hidden'); $('#intro-fallback').classList.remove('hidden'); });
+      if (cov.complete) onOk();
+    }
     const hasProgress = S.name && (doneCount() > 0 || S.exam);
     $('#btn-resume').hidden = !hasProgress;
     if (hasProgress) $('#btn-start').textContent = 'ابدأ من الأول';
