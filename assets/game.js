@@ -3,7 +3,18 @@
   'use strict';
   const G = window.GAME;
   const T = G.teacher;
-  const STORE = 'mrGadGeniusG4_v1';
+  const CFG = Object.assign({
+    grade: 'رابعة ابتدائي', gradeFull: 'الصف الرابع الابتدائي',
+    teacher: 'أ. محمد جمال جاد', brandLine: 'مهندس الدراسات · أ. محمد جمال جاد', phone: '01155661264',
+    titleFull: 'عباقرة الدراسات مع مستر جاد',
+    introSub: 'لعبة المراجعة الكبيرة — الصف الرابع الابتدائي',
+    introNote: 'لعبة مراجعة منهج الدراسات الاجتماعية للصف الرابع الابتدائي: ١٤ مرحلة باسم الدروس، امتحان شامل، وشهادة باسم الطالب.',
+    metaDesc: '', cover: 'assets/cover.jpg',
+    certLine: 'لعبة عباقرة الدراسات مع مستر جاد  —  الصف الرابع الابتدائي',
+    siteUrl: 'mrgad-geostd.github.io/mr-gad-genius-g4',
+    storageKey: 'mrGadGeniusG4_v1'
+  }, window.GAME_CONFIG || {});
+  const STORE = CFG.storageKey;
   const $ = (s, r) => (r || document).querySelector(s);
   const $$ = (s, r) => Array.from((r || document).querySelectorAll(s));
   const TOTAL_STAGES = G.stages.length;
@@ -804,7 +815,7 @@
     ctx.strokeText('شهادة عبقري الدراسات', W / 2, 224);
     ctx.fillText('شهادة عبقري الدراسات', W / 2, 224);
     ctx.fillStyle = '#C62828'; ctx.font = '700 24px Cairo, sans-serif';
-    ctx.fillText('لعبة عباقرة الدراسات مع مستر جاد  —  الصف الرابع الابتدائي', W / 2, 308);
+    ctx.fillText(CFG.certLine, W / 2, 308);
 
     ctx.strokeStyle = 'rgba(27,79,114,.3)'; ctx.lineWidth = 3;
     ctx.beginPath(); ctx.moveTo(320, 344); ctx.lineTo(W - 320, 344); ctx.stroke();
@@ -866,7 +877,7 @@
     /* التذييل */
     ctx.fillStyle = '#1B4F72'; ctx.fillRect(118, H - 132, W - 236, 56);
     ctx.fillStyle = '#F2C94C'; ctx.font = '700 21px Cairo, sans-serif';
-    ctx.fillText('عباقرة الدراسات مع مستر جاد  ·  للتواصل: ' + T.phone + '  ·  mrgad-geostd.github.io/mr-gad-genius-g4', W / 2, H - 104);
+    ctx.fillText(CFG.titleFull + '  ·  للتواصل: ' + CFG.phone + '  ·  ' + CFG.siteUrl, W / 2, H - 104);
   }
   function drawStar(ctx, cx, cy, r, color) {
     ctx.save(); ctx.translate(cx, cy); ctx.beginPath();
@@ -965,4 +976,19 @@
   if (S.name && doneCount() > 0) {
     $('#player-name').textContent = S.name;
   }
+
+  /* ===== تطبيق إعدادات النسخة (assets/config.js) على الصفحة ===== */
+  (function applyConfig() {
+    try {
+      document.title = CFG.titleFull + ' — ' + CFG.grade;
+      const md = document.querySelector('meta[name="description"]');
+      if (md && CFG.metaDesc) md.setAttribute('content', CFG.metaDesc);
+      const ci = document.getElementById('cover-img');
+      if (ci && CFG.cover) ci.src = CFG.cover;
+      $$('.brand-line').forEach(function (e) { e.textContent = CFG.brandLine; });
+      const gs = document.querySelector('.game-sub'); if (gs) gs.textContent = CFG.introSub;
+      const cs = document.querySelector('.cover-side-sub'); if (cs) cs.textContent = CFG.introNote;
+      const ct = document.querySelector('.cover-side-title'); if (ct) ct.textContent = CFG.titleFull;
+    } catch (e) {}
+  })();
 })();
