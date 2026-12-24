@@ -57,13 +57,52 @@
       o.connect(g); g.connect(actx.destination); o.start(t0); o.stop(t0 + dur + 0.05);
     } catch (e) {}
   }
+  let curUnit = 0;
+  const UNIT_BASE = [659.3, 587.3, 523.3];      /* نغمة مميزة لكل وحدة */
+  const UNIT_STAR = [880, 784, 698.5];
   const sfx = {
     tap: () => tone(520, 0.07, 'triangle', 0, 0.06),
-    ok: () => { tone(660, 0.12, 'sine', 0); tone(880, 0.16, 'sine', 0.1); },
-    soft: () => { tone(392, 0.12, 'sine', 0, 0.05); tone(330, 0.14, 'sine', 0.1, 0.04); },
-    star: () => { [880, 1100, 1320].forEach((f, i) => tone(f, 0.16, 'sine', i * 0.1, 0.09)); },
-    win: () => { [523, 659, 784, 1046].forEach((f, i) => tone(f, 0.22, 'triangle', i * 0.13, 0.1)); }
+    ok: () => { const b = UNIT_BASE[curUnit]; tone(b, 0.13, 'sine', 0, 0.1); tone(b * 1.335, 0.17, 'sine', 0.1, 0.1); },
+    soft: () => { const b = UNIT_BASE[curUnit]; tone(b * 0.66, 0.12, 'sine', 0, 0.05); tone(b * 0.5, 0.15, 'sine', 0.1, 0.04); },
+    star: () => { const b = UNIT_STAR[curUnit]; [b, b * 1.25, b * 1.5].forEach((f, i) => tone(f, 0.16, 'sine', i * 0.1, 0.09)); },
+    win: () => { const b = UNIT_BASE[curUnit]; [b, b * 1.25, b * 1.5, b * 2].forEach((f, i) => tone(f, 0.22, 'triangle', i * 0.13, 0.1)); }
   };
+
+  /* موسيقى خلفية هادية جدًا — نغمة مختلفة لكل مرحلة */
+  let pad = null;
+  function startPad(freq) {
+    if (!S.sound) return;
+    try {
+      actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+      if (actx.state === 'suspended') actx.resume();
+      stopPad();
+      const t = actx.currentTime;
+      const g = actx.createGain();
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.linearRampToValueAtTime(0.020, t + 2.5);
+      g.connect(actx.destination);
+      const o1 = actx.createOscillator(), o2 = actx.createOscillator(), o3 = actx.createOscillator();
+      o1.type = 'sine'; o2.type = 'sine'; o3.type = 'triangle';
+      o1.frequency.value = freq; o2.frequency.value = freq * 1.5; o3.frequency.value = freq * 0.5;
+      const g2 = actx.createGain(); g2.gain.value = 0.30; o2.connect(g2); g2.connect(g);
+      const g3 = actx.createGain(); g3.gain.value = 0.18; o3.connect(g3); g3.connect(g);
+      o1.connect(g);
+      const lfo = actx.createOscillator(), lg = actx.createGain();
+      lfo.frequency.value = 0.06; lg.gain.value = 0.006; lfo.connect(lg); lg.connect(g.gain);
+      [o1, o2, o3, lfo].forEach(o => o.start());
+      pad = { g: g, nodes: [o1, o2, o3, lfo] };
+    } catch (e) {}
+  }
+  function stopPad() {
+    if (!pad) return;
+    const p = pad; pad = null;
+    try {
+      p.g.gain.cancelScheduledValues(actx.currentTime);
+      p.g.gain.linearRampToValueAtTime(0.0001, actx.currentTime + 0.7);
+      setTimeout(function () { p.nodes.forEach(function (o) { try { o.stop(); } catch (e) {} }); }, 1000);
+    } catch (e) {}
+  }
+  function stageFreq(i) { return 164.8 * Math.pow(2, (i % 12) / 12); }
   let voices = [];
   function pickVoice() {
     voices = window.speechSynthesis ? speechSynthesis.getVoices() : [];
@@ -223,6 +262,7 @@
 
   /* ---------- الشاشات ---------- */
   function show(id) {
+    if (id !== 'screen-stage' && typeof stopPad === 'function') stopPad();
     $$('.screen').forEach(s => s.classList.remove('active'));
     const el = document.getElementById(id); if (el) el.classList.add('active');
     $('#topbar').classList.toggle('hidden', id === 'screen-intro' || id === 'screen-signup');
@@ -404,6 +444,8 @@
     if (st.line) $('#coach-bubble').textContent = st.line;
     $('#coach').innerHTML = mrGad(120);
     show('screen-stage');
+    curUnit = st.u;
+    startPad(stageFreq(i));
     speak(G.units[st.u].intro);
     renderQuestion();
   }
@@ -415,6 +457,8 @@
     paintPalette(null);
     $('#coach').innerHTML = mrGad(120);
     show('screen-stage');
+    curUnit = 0;
+    startPad(stageFreq(TOTAL_STAGES));
     speak('يلا يا بطل، الامتحان الشامل! خد وقتك وفكر كويس.');
     renderQuestion();
   }
@@ -1051,7 +1095,7 @@
   $('#btn-home') && $('#btn-home').addEventListener('click', () => { sfx.tap(); renderMap(); show('screen-map'); });
   $('#btn-sound') && $('#btn-sound').addEventListener('click', () => {
     S.sound = !S.sound; save(); paintHud();
-    if (S.sound) { sfx.tap(); speak('الصوت شغال'); } else if (window.speechSynthesis) speechSynthesis.cancel();
+    if (S.sound) { sfx.tap(); speak('الصوت شغال'); } else { stopPad(); if (window.speechSynthesis) speechSynthesis.cancel(); }
   });
   $('#btn-bell') && $('#btn-bell').addEventListener('click', () => {
     S.notifs.forEach(n => n.read = true); save(); paintBell(); renderNotifs();
