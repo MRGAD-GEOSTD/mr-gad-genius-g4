@@ -593,15 +593,16 @@
 
   function egyptMapSVG(highlight, extra, withPins) {
     let s = '<svg viewBox="0 0 ' + MD.w + ' ' + MD.h + '" role="img" aria-label="خريطة مصر والمنطقة">' +
-      '<rect x="0" y="0" width="' + MD.w + '" height="' + MD.h + '" fill="#a9d8ea"/>';
+      '<image href="assets/basemap.jpg" x="0" y="0" width="' + MD.w + '" height="' + MD.h + '" preserveAspectRatio="none"/>' +
+      '<rect x="0" y="0" width="' + MD.w + '" height="' + MD.h + '" fill="#fdf6e6" opacity="0.10"/>';
     MD.countries.forEach(function (c) {
       if (c.id === 'EGY') return;
       const ps = c.id === 'PAL';
-      s += '<path d="' + c.d + '" fill="' + (ps ? '#cfe8c8' : '#e8dcc0') + '" stroke="' + (ps ? '#4c9a5a' : '#c9ba96') + '" stroke-width="1.1"/>';
+      s += '<path d="' + c.d + '" fill="' + (ps ? 'rgba(96,170,104,0.28)' : 'rgba(255,255,255,0.02)') + '" stroke="' + (ps ? '#2f7d43' : 'rgba(120,104,74,0.55)') + '" stroke-width="' + (ps ? 1.6 : 1.0) + '"/>';
     });
     const eg = MD.countries.filter(function (c) { return c.id === 'EGY'; })[0];
-    if (eg) s += '<path d="' + eg.d + '" fill="#f4e3bb" stroke="#b9a878" stroke-width="1.5"/>';
-    (MD.lakes || []).forEach(function (d) { s += '<path d="' + d + '" fill="#8fd0ea" stroke="#5aa9cf" stroke-width="0.8"/>'; });
+    if (eg) s += '<path d="' + eg.d + '" fill="rgba(255,246,214,0.10)" stroke="#8a6f36" stroke-width="1.9"/>';
+    (MD.lakes || []).forEach(function (d) { s += '<path d="' + d + '" fill="#4fb3dd" stroke="#2f8cb8" stroke-width="0.7"/>'; });
     (MD.nile || []).forEach(function (d) { s += '<path d="' + d + '" fill="none" stroke="#2b7dbb" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/>'; });
     (MD.branches || []).forEach(function (d) { s += '<path d="' + d + '" fill="none" stroke="#2b7dbb" stroke-width="2.4" stroke-linecap="round"/>'; });
     s += mapLabels() + palestineHeart();
