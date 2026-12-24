@@ -20,16 +20,21 @@ h1,h2,h3{font-family:'Baloo Bhaijaan 2','Cairo',sans-serif; margin:0 0 .4rem}
 
 /* ---------- خلفية ---------- */
 .bg-art{position:fixed; inset:0; z-index:0; overflow:hidden;
-  background:linear-gradient(180deg,#0b2233 0%,#123a55 45%,#1c5c73 75%,#2b7d78 100%)}
-.bg-sun{position:absolute; top:-140px; left:-120px; width:420px; height:420px; border-radius:50%;
+  background:#0b2233}
+.bg-art::before{content:''; position:absolute; inset:-30px; z-index:1;
+  background:url(cover.jpg) center center/cover no-repeat;
+  filter:blur(18px) saturate(1.2) brightness(.85); transform:scale(1.1)}
+.bg-art::after{content:''; position:absolute; inset:0; z-index:2;
+  background:linear-gradient(180deg,rgba(6,24,38,.30) 0%,rgba(8,34,52,.34) 45%,rgba(10,52,64,.40) 100%)}
+.bg-sun{display:none;position:absolute; top:-140px; left:-120px; width:420px; height:420px; border-radius:50%;
   background:radial-gradient(circle at 50% 50%,rgba(242,201,76,.85),rgba(242,201,76,0) 62%)}
-.bg-dunes{position:absolute; left:0; right:0; bottom:0; height:52%;
+.bg-dunes{display:none;position:absolute; left:0; right:0; bottom:0; height:52%;
   background:
     radial-gradient(120% 80% at 15% 100%, #e8c98a 0 32%, transparent 33%),
     radial-gradient(120% 80% at 85% 100%, #d9b471 0 34%, transparent 35%),
     radial-gradient(90% 60% at 50% 100%, #f0d9a8 0 30%, transparent 31%);
   opacity:.55}
-.bg-nile{position:absolute; left:0; right:0; bottom:0; height:26%;
+.bg-nile{display:none;position:absolute; left:0; right:0; bottom:0; height:26%;
   background:linear-gradient(180deg,rgba(23,143,143,.55),rgba(12,86,120,.85));
   border-top:2px dashed rgba(255,255,255,.25)}
 .bg-grain{position:absolute; inset:0; opacity:.06; mix-blend-mode:overlay;
