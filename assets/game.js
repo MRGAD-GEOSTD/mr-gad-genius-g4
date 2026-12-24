@@ -49,7 +49,7 @@
   const sfx = {
     tap: () => tone(520, 0.07, 'triangle', 0, 0.06),
     ok: () => { tone(660, 0.12, 'sine', 0); tone(880, 0.16, 'sine', 0.1); },
-    bad: () => { tone(220, 0.18, 'sawtooth', 0, 0.08); tone(160, 0.22, 'sawtooth', 0.12, 0.07); },
+    soft: () => { tone(392, 0.12, 'sine', 0, 0.05); tone(330, 0.14, 'sine', 0.1, 0.04); },
     star: () => { [880, 1100, 1320].forEach((f, i) => tone(f, 0.16, 'sine', i * 0.1, 0.09)); },
     win: () => { [523, 659, 784, 1046].forEach((f, i) => tone(f, 0.22, 'triangle', i * 0.13, 0.1)); }
   };
@@ -273,7 +273,7 @@
     if (v.length < 3) {
       $('#name-hint').classList.add('bad');
       $('#name-hint').textContent = 'اكتب اسمك كامل (٣ حروف على الأقل) عشان يطلع على الشهادة.';
-      $('#input-name').focus(); sfx.bad(); return;
+      $('#input-name').focus(); sfx.soft(); return;
     }
     $('#name-hint').classList.remove('bad');
     $('#name-hint').textContent = 'من ٣ حروف على الأقل، وممكن بالعربي أو الإنجليزي.';
@@ -322,11 +322,11 @@
 
     $$('#map-canvas .node').forEach(n => n.addEventListener('click', () => {
       if (n.dataset.i === 'exam') {
-        if (!examUnlocked()) { toast('لازم تخلّص الـ١٤ مرحلة الأول '); sfx.bad(); return; }
+        if (!examUnlocked()) { toast('لازم تخلّص الـ١٤ مرحلة الأول '); sfx.soft(); return; }
         startExam(); return;
       }
       const i = +n.dataset.i;
-      if (!stageUnlocked(i)) { toast('المرحلة دي مقفولة — خلّص اللي قبلها الأول '); sfx.bad(); return; }
+      if (!stageUnlocked(i)) { toast('المرحلة دي مقفولة — خلّص اللي قبلها الأول '); sfx.soft(); return; }
       openStage(i);
     }));
 
@@ -364,12 +364,18 @@
     renderQuestion();
   }
 
-  const TYPES = { mcq: 'اختيار من متعدد', tf: 'صح أو خطأ', match: 'توصيل', order: 'ترتيب', sort: 'تصنيف', compass: 'اتجاهات على البوصلة' };
+  const TYPES = { mcq: 'اختيار من متعدد', tf: 'صح أو خطأ', match: 'توصيل', order: 'ترتيب', sort: 'تصنيف', compass: 'اتجاهات على البوصلة', map: 'سؤال خريطة' };
+  function kindLabel(q) {
+    if (q.k === 'why') return 'بم تفسر';
+    if (q.k === 'result') return 'ما النتائج المترتبة';
+    if (q.k === 'map') return 'سؤال خريطة';
+    return TYPES[q.t] || 'سؤال';
+  }
 
   function renderQuestion() {
     const q = R.list[R.n];
     R.attempts = 0;
-    $('#q-badge').textContent = TYPES[q.t] || 'سؤال';
+    $('#q-badge').textContent = kindLabel(q);
     $('#qcount').textContent = 'سؤال ' + ar(R.n + 1) + ' من ' + ar(R.list.length);
     $('#progress-fill').style.width = Math.round((R.n + 1) / R.list.length * 100) + '%';
     $('#q-text').textContent = q.q;
@@ -378,12 +384,13 @@
     $('#q-feedback').className = 'q-feedback';
     $('#q-feedback').textContent = '';
     $('#btn-next').hidden = true;
-    $('#btn-hint').disabled = !!q._hintUsed;
-    $('#hint-cost').textContent = '−٢٠';
+    $('#btn-hint').disabled = false;
+    if ($('#hint-cost')) $('#hint-cost').textContent = '';
+    speak(q.q);
     $('#coach-bubble').textContent = pickCoach();
     const area = $('#q-area');
     area.innerHTML = '';
-    ({ mcq: renderMcq, tf: renderTf, compass: renderCompass, match: renderMatch, order: renderOrder, sort: renderSort }[q.t] || renderMcq)(q, area);
+    ({ mcq: renderMcq, tf: renderTf, compass: renderCompass, match: renderMatch, order: renderOrder, sort: renderSort, map: renderMapQ }[q.t] || renderMcq)(q, area);
   }
   const COACH_LINES = ['أنا معاك! فكّر كويس وأنا هساعدك.', 'خد وقتك، مفيش استعجال.', 'اقرأ السؤال مرتين قبل ما تجاوب.', 'لو مش متأكد، استخدم تلميح صقر النيل ', 'إجاباتك الصح بتبني نجومك '];
   const pickCoach = () => COACH_LINES[Math.floor(Math.random() * COACH_LINES.length)];
@@ -403,12 +410,29 @@
     $('#btn-next').textContent = (R.n + 1 >= R.list.length) ? (R.mode === 'exam' ? 'خلّصت.. شوف النتيجة' : 'شوف نتيجة المرحلة') : 'السؤال اللي بعده';
     speak(R.attempts === 0 ? 'إجابة صح! عاش يا بطل.' : 'أهو كده، إجابة صح.');
   }
+  function correctText(q) {
+    if (q.t === 'mcq') return q.o[q.a];
+    if (q.t === 'tf') return q.a ? 'صح' : 'خطأ';
+    if (q.t === 'map' || q.t === 'compass') return q.a;
+    return '';
+  }
   function fail(q) {
-    R.attempts++; sfx.bad();
+    R.attempts++; sfx.soft();
     const fb = $('#q-feedback');
-    fb.className = 'q-feedback bad show';
-    fb.innerHTML = ' مش دي بالظبط. ' + (q.h ? '<div style="font-weight:600;font-size:.88rem;margin-top:6px"> ' + esc(q.h) + '</div>' : '') + '<div style="font-size:.85rem;margin-top:4px">جرّب تاني، أنت قريب!</div>';
-    $('#coach-bubble').textContent = 'ولا يهمك، اقرأ التلميح وجرّب مرة كمان.';
+    fb.className = 'q-feedback try show';
+    let html = '<div class="fb-line">مش دي — ولا يهمك، فكر تاني. إحنا بنتعلم مع بعض.</div>';
+    if (q.h) html += '<div class="fb-hint">' + esc(q.h) + '</div>';
+    const reveal = R.attempts >= 2 && ['mcq', 'tf', 'map', 'compass'].indexOf(q.t) >= 0;
+    if (reveal) {
+      R.revealed = true;
+      html += '<div class="fb-show">الإجابة الصح: <b>' + esc(correctText(q)) + '</b></div>';
+      lockArea();
+      $('#btn-next').hidden = false;
+      $('#btn-next').textContent = (R.n + 1 >= R.list.length) ? (R.mode === 'exam' ? 'خلّصت.. شوف النتيجة' : 'شوف ملخص المرحلة') : 'السؤال اللي بعده';
+    }
+    fb.innerHTML = html;
+    $('#coach-bubble').textContent = 'خد وقتك، مفيش استعجال. أنا معاك.';
+    if (reveal) speak('الإجابة الصح هي ' + correctText(q));
   }
 
   function renderMcq(q, area) {
@@ -465,6 +489,69 @@
       else { g.classList.add('bad'); fail(q); }
     }));
   }
+  const MAP_PINS = {
+    'الإسكندرية': { x: 192.3, y: 57.7 },
+    'القاهرة': { x: 231.3, y: 99.2 },
+    'أسوان': { x: 280.5, y: 296.1 },
+    'جبل سانت كاترين': { x: 311.7, y: 148.5 },
+    'الوادي الجديد': { x: 210.8, y: 251.5 },
+  };
+  const MAP_ORDER = ['الإسكندرية', 'القاهرة', 'أسوان', 'جبل سانت كاترين', 'الوادي الجديد'];
+
+  const EG_LAND = 'M398.0 365.3 L388.3 365.3 L378.6 365.3 L368.9 365.3 L359.2 365.3 L349.5 365.3 L339.8 365.3 L330.0 365.3 L320.3 365.3 L310.6 365.3 L300.9 365.3 L291.2 365.3 L281.5 365.3 L271.8 365.3 L262.1 365.3 L252.4 365.3 L242.7 365.3 L237.1 365.3 L238.1 362.4 L238.7 360.3 L238.0 358.9 L236.1 358.5 L234.9 358.9 L232.0 365.1 L230.5 365.4 L227.0 365.4 L215.7 365.3 L204.4 365.3 L193.1 365.3 L181.8 365.3 L170.5 365.3 L159.2 365.3 L147.9 365.3 L136.6 365.3 L125.3 365.3 L114.0 365.3 L102.7 365.3 L91.4 365.3 L80.1 365.3 L68.8 365.3 L57.5 365.3 L46.2 365.3 L46.2 357.9 L46.2 350.5 L46.2 343.0 L46.2 335.6 L46.2 328.2 L46.2 320.8 L46.2 313.4 L46.2 305.9 L46.2 298.5 L46.2 291.1 L46.2 283.7 L46.2 276.2 L46.2 268.8 L46.2 261.4 L46.2 254.0 L46.2 246.5 L46.2 239.1 L46.2 231.7 L46.2 224.3 L46.2 216.8 L46.2 209.4 L46.2 202.0 L46.2 194.6 L46.2 187.1 L46.2 179.7 L46.2 172.3 L46.2 164.9 L46.2 157.5 L46.2 150.0 L46.2 142.6 L46.2 135.2 L46.2 127.8 L45.9 126.4 L44.3 121.3 L42.8 114.9 L41.2 107.0 L41.0 104.5 L38.2 96.4 L38.0 94.1 L38.7 92.4 L43.2 85.6 L44.5 82.3 L45.6 78.3 L46.0 75.0 L44.7 70.1 L43.2 65.6 L42.6 61.1 L42.4 56.6 L44.7 53.5 L47.5 50.7 L48.5 48.9 L50.1 46.9 L51.2 46.0 L53.5 50.0 L58.1 50.7 L73.2 47.1 L89.9 50.7 L99.1 52.1 L113.3 55.2 L121.9 60.6 L124.3 61.3 L130.5 61.2 L134.6 64.4 L150.8 66.0 L159.4 69.5 L164.3 72.4 L167.3 73.3 L169.9 73.1 L173.4 72.1 L177.8 70.1 L182.6 67.3 L192.6 60.1 L196.2 58.9 L198.5 59.2 L201.3 59.1 L202.5 57.2 L203.9 55.8 L204.9 54.3 L206.4 52.5 L211.6 52.0 L222.0 48.9 L220.9 50.4 L211.4 53.9 L215.4 54.3 L219.6 53.1 L224.3 52.4 L225.2 50.9 L225.8 48.1 L226.7 47.7 L230.0 48.2 L239.8 52.5 L242.2 52.6 L249.1 50.3 L250.6 49.8 L252.8 51.1 L257.9 56.4 L256.1 56.3 L250.7 51.7 L250.2 54.0 L247.1 58.0 L251.0 59.7 L254.1 60.4 L255.8 62.6 L256.9 64.6 L260.0 63.7 L262.2 61.0 L261.1 59.5 L260.3 57.9 L261.3 57.9 L263.4 59.2 L269.6 64.3 L271.7 65.4 L274.1 65.2 L279.2 63.8 L280.6 64.0 L287.3 62.1 L288.1 63.5 L289.2 64.9 L294.6 63.3 L303.2 63.3 L310.2 61.7 L318.3 57.6 L318.9 57.0 L319.3 58.0 L320.3 60.8 L322.8 67.8 L324.9 73.3 L327.5 81.0 L328.4 83.9 L328.7 86.0 L332.5 94.4 L334.8 101.3 L336.5 106.9 L338.8 115.1 L339.8 118.0 L338.2 119.5 L334.8 124.8 L331.3 141.8 L326.3 155.0 L325.7 163.3 L324.9 166.3 L322.5 170.5 L319.6 174.6 L314.4 172.5 L306.0 165.3 L301.0 158.4 L295.8 153.9 L290.8 148.1 L289.4 143.8 L289.5 141.1 L287.3 134.5 L285.7 131.4 L279.6 124.3 L277.9 120.5 L276.6 118.9 L275.2 116.5 L273.0 107.4 L270.6 101.6 L267.9 103.2 L268.4 105.6 L266.0 109.0 L264.5 112.9 L265.6 116.1 L270.6 121.0 L271.6 123.1 L272.8 127.7 L272.6 134.0 L273.4 136.2 L277.1 140.8 L278.4 143.6 L279.2 146.0 L280.5 148.1 L284.1 152.2 L289.4 159.9 L294.5 165.2 L298.1 167.7 L299.6 170.2 L300.0 176.7 L299.7 179.8 L302.9 185.7 L304.1 188.6 L307.2 191.0 L308.6 193.8 L309.9 198.3 L311.8 211.5 L314.5 214.7 L322.8 232.1 L329.8 243.2 L333.1 251.4 L338.3 261.4 L348.4 283.4 L354.4 290.1 L356.8 293.9 L361.1 296.9 L365.8 301.1 L361.3 300.7 L360.2 301.0 L358.6 301.7 L357.9 304.3 L357.6 306.4 L358.1 317.5 L359.3 323.2 L363.3 333.9 L366.2 337.1 L367.7 339.2 L369.7 340.7 L379.0 344.4 L384.5 352.2 L396.8 362.0 L398.0 364.7 L398.0 365.3 Z';
+  const EG_NILE = 'M280.5 296.1 C279.2 287.3 278.7 256.8 272.8 243.2 C266.9 229.6 252.2 222.6 245.0 214.4 C237.8 206.2 234.3 202.4 229.6 193.9 C224.9 185.5 217.5 174.1 216.9 163.5 C216.3 152.9 223.4 141.2 225.8 130.5 C228.2 119.8 230.5 104.6 231.4 99.4';
+  const EG_BRANCH = 'M231.4 99.4 Q211.5 72.1 203.6 52.8 M231.4 99.4 Q246.4 72.6 249.4 53.8';
+  const EG_VIEW = '0 0 436 417';
+
+  function egyptMapSVG(highlight) {
+    const pins = MAP_ORDER.map(function (name, i) {
+      const p = MAP_PINS[name];
+      const on = highlight === name;
+      return (on ? '<circle cx="' + p.x + '" cy="' + p.y + '" r="24" fill="rgba(212,172,13,.35)"><animate attributeName="r" values="18;26;18" dur="1.7s" repeatCount="indefinite"/></circle>' : '') +
+        '<circle cx="' + p.x + '" cy="' + p.y + '" r="14" fill="' + (on ? '#D4AC0D' : '#ffffff') + '" stroke="#12364f" stroke-width="2.5"/>' +
+        '<text x="' + p.x + '" y="' + (p.y + 5) + '" text-anchor="middle" font-size="13" font-weight="800" fill="' + (on ? '#3b2f00' : '#12364f') + '" font-family="Cairo,sans-serif">' + ar(i + 1) + '</text>';
+    }).join('');
+
+    const lbl = function (x, y, txt, size, fill, rot) {
+      return '<text x="' + x + '" y="' + y + '" text-anchor="middle" font-size="' + size + '" font-weight="800" fill="' + fill + '" font-family="Cairo,sans-serif"' +
+        (rot ? ' transform="rotate(' + rot + ' ' + x + ' ' + y + ')"' : '') + '>' + txt + '</text>';
+    };
+    const L = {"med": [206.5, 23.0], "red": [366, 226], "libya": [30, 200], "sudan": [200.6, 393.0], "sinai": [310.1, 105.7], "delta": [258, 80], "nile": [258, 206]};
+
+    return '<svg viewBox="' + EG_VIEW + '" role="img" aria-label="خريطة مبسطة لمصر">' +
+      '<rect x="0" y="0" width="436" height="417" fill="#a9d8ea"/>' +
+      '<path d="' + EG_LAND + '" fill="#f2e0b6" stroke="#b9a878" stroke-width="2"/>' +
+      '<path d="' + EG_NILE + '" fill="none" stroke="#2b7dbb" stroke-width="6" stroke-linecap="round"/>' +
+      '<path d="' + EG_BRANCH + '" fill="none" stroke="#2b7dbb" stroke-width="4" stroke-linecap="round"/>' +
+      lbl(L.med[0], L.med[1], 'البحر المتوسط', 15, '#0d4a63') +
+      lbl(L.red[0], L.red[1], 'البحر الأحمر', 13, '#0d4a63', 90) +
+      lbl(L.libya[0], L.libya[1], 'ليبيا', 13, '#0d4a63', -90) +
+      lbl(L.sudan[0], L.sudan[1], 'السودان', 13, '#0d4a63') +
+      lbl(L.sinai[0], L.sinai[1], 'سيناء', 12, '#7a5c00') +
+      lbl(L.delta[0], L.delta[1], 'الدلتا', 12, '#1b6a92') +
+      lbl(L.nile[0], L.nile[1], 'نهر النيل', 11, '#1b6a92') +
+      pins +
+      '</svg>';
+  }
+
+  function renderMapQ(q, area) {
+    const opts = shuffle(q.o.map(function (t) { return { t: t, ok: t === q.a }; }));
+    area.innerHTML = '<div class="map-q">' + egyptMapSVG(q.a) +
+      '<div class="map-cap">خريطة مبسطة لمصر — الأرقام بتشير لأماكن مختلفة</div></div>' +
+      '<div class="map-opt" id="map-opts"></div>';
+    opts.forEach(function (o) {
+      const b = document.createElement('button');
+      b.className = 'opt';
+      b.innerHTML = '<span>' + esc(o.t) + '</span>';
+      b.addEventListener('click', function () {
+        if (b.disabled) return;
+        if (o.ok) { b.classList.add('ok'); lockArea(); succeed(q); }
+        else { b.classList.add('bad'); b.disabled = true; fail(q); }
+      });
+      $('#map-opts').appendChild(b);
+    });
+  }
+
   function renderMatch(q, area) {
     const left = shuffle(q.pairs.map((p, i) => ({ t: p[0], i })));
     const right = shuffle(q.pairs.map((p, i) => ({ t: p[1], i })));
@@ -590,34 +677,52 @@
     const best = prev && prev.stars ? Math.max(prev.stars, stars) : stars;
     S.stages[i] = { done: true, stars: best, points: Math.max((prev && prev.points) || 0, R.points) };
     save();
-    sfx.star(); setTimeout(() => sfx.win(), 350);
+    sfx.star(); setTimeout(function () { sfx.win(); }, 350);
+    const st = G.stages[i];
+    const recaps = (G.recaps && G.recaps[i]) || [];
+    if (recaps.length) {
+      $('#recap-ico').innerHTML = ICON.check;
+      $('#recap-sub').textContent = 'المرحلة ' + ar(i + 1) + ': ' + st.t + ' — أهم المعلومات اللي جت فيها.';
+      $('#recap-list').innerHTML = recaps.map(function (t, k) {
+        return '<div class="recap-item"><b>' + ar(k + 1) + '</b><span>' + esc(t) + '</span></div>';
+      }).join('');
+      $('#btn-recap-next').onclick = function () { sfx.tap(); showStageResult(i, stars); };
+      show('screen-recap');
+      speak('قبل ما تكمل، افتكر الحاجات المهمة دي.');
+    } else {
+      showStageResult(i, stars);
+    }
+    let msg = 'خلصت مرحلة ' + st.t + ' ونجمتك ' + ar(stars);
+    if (i === TOTAL_STAGES - 1) msg += ' — وفتحت الامتحان الشامل!';
+    pushNotif(msg, 'good', { push: true });
+    if (stars === 3) pushNotif('شارة «إتقان»: ٣ نجوم في ' + st.t, 'badge');
+    checkUnitBadge(st.u);
+    if (i === TOTAL_STAGES - 1) pushNotif('وصلت لآخر مرحلة! الامتحان الشامل مفتوح', 'badge', { push: true });
+    speak('مبروك يا ' + S.name + '! خدت مفتاح المرحلة.');
+  }
+
+  function showStageResult(i, stars) {
     const st = G.stages[i];
     $('#result-stars').textContent = starsOf(stars);
-    $('#result-title').textContent = stars === 3 ? 'عبقري! مرحلة كاملة ' : stars === 2 ? 'شغل حلو جدًا! ' : 'خلصت المرحلة! ';
+    $('#result-title').textContent = stars === 3 ? 'عبقري! مرحلة كاملة ⭐⭐⭐' : stars === 2 ? 'شغل حلو جدًا! ⭐⭐' : 'خلصت المرحلة! ⭐';
     $('#result-line').textContent = 'المرحلة ' + ar(i + 1) + ': ' + st.t + ' — جاوبت صح من أول مرة ' + ar(R.firstTry) + ' من ' + ar(R.list.length) + '.';
     $('#result-stats').innerHTML =
       '<div class="stat"><b>' + ar(R.points) + '</b><span>نقاط المرحلة</span></div>' +
       '<div class="stat"><b>' + ar(totalStars()) + '</b><span>إجمالي النجوم</span></div>' +
-      '<div class="stat"><b> ' + ar(keys()) + '</b><span>مفاتيح معاك</span></div>';
+      '<div class="stat"><b>' + ar(keys()) + '</b><span>مفاتيح معاك</span></div>';
     const isLast = i === TOTAL_STAGES - 1;
     const nx = $('#btn-result-next');
-    nx.textContent = isLast ? (examUnlocked() ? 'يلا للامتحان الشامل ' : 'رجوع للخريطة') : 'المرحلة اللي بعدها';
-    nx.onclick = () => {
+    nx.textContent = isLast ? (examUnlocked() ? 'يلا للامتحان الشامل' : 'رجوع للخريطة') : 'المرحلة اللي بعدها';
+    nx.onclick = function () {
       sfx.tap();
       if (isLast) { if (examUnlocked()) { startExam(); } else { renderMap(); show('screen-map'); } return; }
       openStage(i + 1);
     };
-    $('#btn-result-again').onclick = () => { sfx.tap(); openStage(i); };
-    $('#btn-result-map').onclick = () => { sfx.tap(); renderMap(); show('screen-map'); };
+    $('#btn-result-again').onclick = function () { sfx.tap(); openStage(i); };
+    $('#btn-result-map').onclick = function () { sfx.tap(); renderMap(); show('screen-map'); };
     show('screen-result');
-    let msg = 'خلصت مرحلة ' + st.t + ' ونجمتك ' + ar(stars) + ' ';
-    if (isLast) msg += ' — وفتحت الامتحان الشامل!';
-    pushNotif(msg, 'good', { push: true });
-    if (stars === 3) pushNotif('شارة «إتقان»: ٣ نجوم في ' + st.t + ' ', 'badge');
-    checkUnitBadge(st.u);
-    if (isLast) pushNotif('وصلت لآخر مرحلة! الامتحان الشامل مفتوح ', 'badge', { push: true });
-    speak('مبروك يا ' + S.name + '! خدت مفتاح المرحلة.');
   }
+
   function checkUnitBadge(u) {
     const ids = G.stages.map((s, i) => s.u === u ? i : -1).filter(i => i >= 0);
     if (!ids.every(i => S.stages[i] && S.stages[i].done)) return;
