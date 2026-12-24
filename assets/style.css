@@ -392,3 +392,9 @@ svg.ico{width:100%; height:100%; display:block}
 .stage-scene .scene-veil{position:absolute; inset:0; pointer-events:none;
   background:linear-gradient(180deg,rgba(10,25,38,.05) 0%,rgba(10,25,38,.16) 55%,rgba(10,25,38,.52) 100%)}
 @media(max-width:430px){ .stage-scene{border-radius:16px; margin-bottom:10px} }
+
+/* أسماء الخريطة */
+.map-egypt .map-lbl{paint-order:stroke; stroke:rgba(255,255,255,.85); stroke-width:2.6; stroke-linejoin:round}
+.map-egypt .ps-lbl{stroke-width:3.2; fill:#1b6a3a}
+.map-egypt .ps-heart{animation:heartBeat 2.4s ease-in-out infinite; transform-box:fill-box; transform-origin:center}
+@keyframes heartBeat{0%,100%{transform:scale(1)}12%{transform:scale(1.18)}24%{transform:scale(1)}36%{transform:scale(1.12)}}
