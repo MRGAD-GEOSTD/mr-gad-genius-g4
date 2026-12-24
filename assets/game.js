@@ -376,6 +376,14 @@
 
   /* ---------- المرحلة ---------- */
   let R = null;
+  function paintPalette(st) {
+    const box = $('#screen-stage');
+    if (!box) return;
+    const pal = (st && st.pal) || ['#1B4F72', '#D4AC0D'];
+    box.style.setProperty('--st-a', pal[0]);
+    box.style.setProperty('--st-b', pal[1]);
+  }
+
   function paintScene(n) {
     const box = $('#stage-scene'), img = $('#stage-scene-img');
     if (!box || !img) return;
@@ -392,6 +400,8 @@
     $('#stage-kicker').textContent = 'الوحدة ' + ['الأولى','الثانية','الثالثة'][st.u] + ' · ' + G.units[st.u].title;
     $('#stage-title').textContent = 'المرحلة ' + ar(i + 1) + ': ' + st.t;
     paintScene(i + 1);
+    paintPalette(st);
+    if (st.line) $('#coach-bubble').textContent = st.line;
     $('#coach').innerHTML = mrGad(120);
     show('screen-stage');
     speak(G.units[st.u].intro);
@@ -402,6 +412,7 @@
     $('#stage-kicker').textContent = 'الختام';
     $('#stage-title').textContent = 'الامتحان الشامل — ' + ar(R.list.length) + ' سؤال';
     paintScene(TOTAL_STAGES + 1);
+    paintPalette(null);
     $('#coach').innerHTML = mrGad(120);
     show('screen-stage');
     speak('يلا يا بطل، الامتحان الشامل! خد وقتك وفكر كويس.');
@@ -567,11 +578,11 @@
       mapText(36.55, 27.4, 'السعودية', 11.5, '#6b6152') +
       mapText(36.9, 30.9, 'الأردن', 11, '#6b6152') +
       mapText(35.35, 25.2, 'البحر الأحمر', 11.5, '#0d4a63', -68) +
-      mapText(35.15, 32.52, 'فلسطين', 12.5, '#1b6a3a', 0, 'ps-lbl');
+      mapText(34.98, 31.30, 'فلسطين', 12, '#1b6a3a', 0, 'ps-lbl');
   }
 
   function palestineHeart() {
-    const p = mdXY(35.28, 31.98);
+    const p = mdXY(35.02, 31.86);
     return '<g transform="translate(' + (p[0] - 8).toFixed(1) + ',' + (p[1] - 7).toFixed(1) + ')">' +
       '<g class="ps-heart" transform="scale(.62)"><path d="' + HEART_D + '" fill="#e53935" stroke="#ffffff" stroke-width="2"/></g></g>';
   }
@@ -581,7 +592,7 @@
       '<rect x="0" y="0" width="' + MD.w + '" height="' + MD.h + '" fill="#a9d8ea"/>';
     MD.countries.forEach(function (c) {
       if (c.id === 'EGY') return;
-      const ps = c.id === 'PSE';
+      const ps = c.id === 'PAL';
       s += '<path d="' + c.d + '" fill="' + (ps ? '#cfe8c8' : '#e8dcc0') + '" stroke="' + (ps ? '#4c9a5a' : '#c9ba96') + '" stroke-width="1.1"/>';
     });
     const eg = MD.countries.filter(function (c) { return c.id === 'EGY'; })[0];
