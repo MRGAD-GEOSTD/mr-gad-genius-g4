@@ -249,12 +249,12 @@
     }
     const hasProgress = S.name && (doneCount() > 0 || S.exam);
     $('#btn-resume').hidden = !hasProgress;
-    if (hasProgress) $('#btn-start').textContent = 'ابدأ من الأول';
+    if (hasProgress) $('#btn-start').textContent = 'امسح التقدم وابدأ من الأول';
   }
   $('#btn-start') && $('#btn-start').addEventListener('click', () => {
     sfx.tap();
     if (S.name && doneCount() > 0) {
-      if (!confirm('تبدأ رحلة جديدة من الأول؟ تقدمك الحالي هيتصفر.')) return;
+      if (!confirm('متأكد؟ ده هيمسح كل تقدمك: الـ١٤ مرحلة والنجوم والمفاتيح ونتيجة الامتحان. مش هينفع نرجّعها.')) return;
       const name = S.name, avatar = S.avatar, sound = S.sound;
       S = blank(); S.name = name; S.avatar = avatar; S.sound = sound; S.started = true; save();
     }
@@ -357,7 +357,7 @@
   let R = null;
   function openStage(i) {
     const qs = G.questions.filter(q => q.s === i);
-    R = { mode: 'stage', idx: i, list: qs, n: 0, attempts: 0, points: 0, firstTry: 0, correct: 0 };
+    R = { mode: 'stage', idx: i, list: qs, n: 0, attempts: 0, points: 0, firstTry: 0, correct: 0, wrong: [] };
     const st = G.stages[i];
     $('#stage-kicker').textContent = 'الوحدة ' + ['الأولى','الثانية','الثالثة'][st.u] + ' · ' + G.units[st.u].title;
     $('#stage-title').textContent = 'المرحلة ' + ar(i + 1) + ': ' + st.t;
@@ -367,7 +367,7 @@
     renderQuestion();
   }
   function startExam() {
-    R = { mode: 'exam', idx: -1, list: G.exam.map(id => G.questions.find(q => q.id === id)), n: 0, attempts: 0, points: 0, firstTry: 0, correct: 0 };
+    R = { mode: 'exam', idx: -1, list: G.exam.map(id => G.questions.find(q => q.id === id)), n: 0, attempts: 0, points: 0, firstTry: 0, correct: 0, wrong: [] };
     $('#stage-kicker').textContent = 'الختام';
     $('#stage-title').textContent = 'الامتحان الشامل — ' + ar(R.list.length) + ' سؤال';
     $('#coach').innerHTML = mrGad(120);
@@ -431,6 +431,7 @@
   }
   function fail(q) {
     R.attempts++; sfx.soft();
+    if (R.wrong && !R.wrong.some(function (w) { return w.id === q.id; })) R.wrong.push(q);
     const fb = $('#q-feedback');
     fb.className = 'q-feedback try show';
     let html = '<div class="fb-line">مش دي — ولا يهمك، فكر تاني. إحنا بنتعلم مع بعض.</div>';
@@ -733,7 +734,33 @@
     };
     $('#btn-result-again').onclick = function () { sfx.tap(); openStage(i); };
     $('#btn-result-map').onclick = function () { sfx.tap(); renderMap(); show('screen-map'); };
+    renderWrong('#result-wrong', 'stage', i);
     show('screen-result');
+  }
+
+  function renderWrong(boxSel, mode, idx) {
+    const el = $(boxSel); if (!el) return;
+    const list = (R && R.wrong) || [];
+    if (!list.length) {
+      el.innerHTML = '<div class="wrong-empty">مفيش غلطات هنا — جاوبت كل حاجة صح من أول مرة! 🌟</div>';
+      return;
+    }
+    el.innerHTML = '<h3 class="wrong-h">غلطاتي (' + ar(list.length) + ')</h3>' +
+      list.map(function (q, k) {
+        return '<div class="wrong-item"><div class="w-q">' + ar(k + 1) + '. ' + esc(q.q) + '</div>' +
+          '<div class="w-a">الإجابة الصح: <b>' + esc(correctText(q) || q.a) + '</b></div>' +
+          (q.h ? '<div class="w-h">' + esc(q.h) + '</div>' : '') + '</div>';
+      }).join('') +
+      '<button class="btn btn-blue" id="btn-retry-wrong">عيد اللي غلطت فيه بس</button>';
+    $('#btn-retry-wrong').onclick = function () {
+      sfx.tap();
+      const qs = list.slice();
+      if (!qs.length) return;
+      R = { mode: mode, idx: idx, list: qs, n: 0, attempts: 0, points: 0, firstTry: 0, correct: 0, wrong: [] };
+      if (mode === 'exam') { $('#stage-kicker').textContent = 'مراجعة'; $('#stage-title').textContent = 'الأسئلة اللي غلطت فيها'; }
+      show('screen-stage');
+      renderQuestion();
+    };
   }
 
   function checkUnitBadge(u) {
@@ -764,6 +791,7 @@
     $('#exam-medal').innerHTML = pct >= 80 ? ICON.trophy : pct >= 50 ? ICON.medal : ICON.star;
     $('#exam-score').textContent = ar(score) + ' / ' + ar(total);
     $('#exam-grade').textContent = grade;
+    renderWrong('#exam-wrong', 'exam', -1);
     $('#exam-stats').innerHTML =
       '<div class="stat"><b>' + ar(pct) + '٪</b><span>النسبة</span></div>' +
       '<div class="stat"><b>' + ar(totalStars()) + '/' + ar(MAX_STARS) + '</b><span>نجوم المراحل</span></div>' +
