@@ -298,6 +298,7 @@
   /* ---------- الخريطة ---------- */
   function stageUnlocked(i) {
     if (i === 0) return true;
+    if (S.stages[i] && S.stages[i].done) return true;   /* خلصها → يقدر يرجع يراجعها */
     return !!(S.stages[i - 1] && S.stages[i - 1].done);
   }
   function examUnlocked() { return doneCount() >= TOTAL_STAGES; }
@@ -395,6 +396,7 @@
     $('#q-feedback').className = 'q-feedback';
     $('#q-feedback').textContent = '';
     $('#btn-next').hidden = true;
+    try { window.scrollTo({ top: 0, behavior: 'smooth' }); } catch (e) {}
     $('#btn-hint').disabled = false;
     if ($('#hint-cost')) $('#hint-cost').textContent = '';
     speak(q.q);
@@ -823,17 +825,24 @@
     /* الاسم */
     ctx.fillStyle = '#5f7280'; ctx.font = '600 27px Cairo, sans-serif';
     ctx.fillText('تُمنح هذه الشهادة بكل فخر إلى', W / 2, 392);
-    ctx.fillStyle = '#1B4F72'; ctx.font = '900 84px Cairo, sans-serif';
-    ctx.lineWidth = 2.4; ctx.strokeStyle = '#1B4F72';
-    ctx.strokeText(S.name || 'بطل الدراسات', W / 2, 464);
-    ctx.fillText(S.name || 'بطل الدراسات', W / 2, 464);
+    const nmTxt = S.name || 'بطل الدراسات';
+    let nmSize = 84;
+    ctx.font = '900 ' + nmSize + 'px Cairo, sans-serif';
+    while (nmSize > 44 && ctx.measureText(nmTxt).width > 780) {
+      nmSize -= 4; ctx.font = '900 ' + nmSize + 'px Cairo, sans-serif';
+    }
+    ctx.fillStyle = '#1B4F72'; ctx.lineWidth = 2.4; ctx.strokeStyle = '#1B4F72';
+    ctx.strokeText(nmTxt, W / 2, 464);
+    ctx.fillText(nmTxt, W / 2, 464);
     ctx.strokeStyle = '#D4AC0D'; ctx.lineWidth = 4;
     const nm = ctx.measureText(S.name || '').width;
     const nw = Math.min(820, Math.max(420, nm + 220));
     ctx.beginPath(); ctx.moveTo(W / 2 - nw / 2, 542); ctx.lineTo(W / 2 + nw / 2, 542); ctx.stroke();
 
     /* النص */
-    const ex = S.exam || { score: 0, total: G.exam.length, grade: '—' };
+    const exRaw = S.exam || { score: 0, total: G.exam.length, grade: '—' };
+  const bestScore = Math.max(exRaw.score || 0, exRaw.best || 0);
+  const ex = { score: bestScore, total: exRaw.total || G.exam.length, grade: exRaw.grade || '—' };
     ctx.fillStyle = '#2b3d4a'; ctx.font = '600 28px Cairo, sans-serif';
     ctx.fillText('لإتمامه ' + ar(TOTAL_STAGES) + ' مرحلة من مراحل مراجعة منهج الدراسات الاجتماعية بنجاح،', W / 2, 584);
     ctx.fillText('وحصوله على ' + ar(totalStars()) + ' نجمة من ' + ar(MAX_STARS) + ' نجمة،', W / 2, 628);
@@ -868,7 +877,7 @@
     ctx.strokeStyle = '#12364f'; ctx.lineWidth = 3;
     ctx.beginPath(); ctx.moveTo(W - 460, 896); ctx.lineTo(W - 140, 896); ctx.stroke();
     ctx.fillStyle = '#5f7280'; ctx.font = '600 21px Cairo, sans-serif';
-    ctx.fillText('مدرس الدراسات الاجتماعية  ·  ' + T.phone, W - 300, 928);
+    ctx.fillText('مدرس الدراسات الاجتماعية  ·  ' + ar(CFG.phone), W - 300, 928);
 
     /* التاريخ */
     ctx.fillStyle = '#5f7280'; ctx.font = '600 23px Cairo, sans-serif';
@@ -892,7 +901,9 @@
   }
 
   function certMessage() {
-    const ex = S.exam || { score: 0, total: G.exam.length, grade: '—' };
+    const exRaw = S.exam || { score: 0, total: G.exam.length, grade: '—' };
+  const bestScore = Math.max(exRaw.score || 0, exRaw.best || 0);
+  const ex = { score: bestScore, total: exRaw.total || G.exam.length, grade: exRaw.grade || '—' };
     return 'السلام عليكم مستر جاد \nأنا ' + S.name + ' من الصف الرابع الابتدائي.\n' +
       'خلصت لعبة «عباقرة الدراسات» \n' +
       'النجوم: ' + totalStars() + ' من ' + MAX_STARS + '\n' +
