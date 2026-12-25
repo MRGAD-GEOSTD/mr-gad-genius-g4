@@ -410,3 +410,6 @@ svg.ico{width:100%; height:100%; display:block}
 #screen-stage .hint-btn{color:var(--st-a)}
 #screen-stage .coach-bubble{border-color:var(--st-a); color:var(--st-a)}
 #screen-stage .btn-gold{background:linear-gradient(180deg,var(--st-b),var(--st-a)); color:#fff; box-shadow:0 4px 0 color-mix(in srgb, var(--st-a) 55%, #000)}
+
+/* نجمة نصية بدل الإيموجي (بيطلع مربع فاضي على بعض الأجهزة) */
+.star-glyph{color:#D4AC0D; font-weight:900}
