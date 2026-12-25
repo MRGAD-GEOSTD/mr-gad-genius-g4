@@ -1102,12 +1102,6 @@
     $('#notif-panel').classList.remove('hidden');
   });
   $('#btn-close-notif') && $('#btn-close-notif').addEventListener('click', () => $('#notif-panel').classList.add('hidden'));
-  $('#btn-enable-push') && $('#btn-enable-push').addEventListener('click', async () => {
-    if (!('Notification' in window)) { toast('جهازك مش بيدعم إشعارات المتصفح.'); return; }
-    const p = await Notification.requestPermission();
-    if (p === 'granted') { toast('تمام! هنبعتلك إشعار لما تخلص مرحلة '); pushNotif('إشعارات المتصفح اتفعّلت ', 'info'); }
-    else toast('مفيش مشكلة، الإشعارات هتظهر جوه اللعبة.');
-  });
   $('#btn-howto') && $('#btn-howto').addEventListener('click', () => {
     $('#modal-body').innerHTML = '<ul>' +
       '<li>اكتب اسمك واختار رفيقك في الرحلة.</li>' +
