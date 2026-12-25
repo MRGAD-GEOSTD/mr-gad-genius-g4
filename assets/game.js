@@ -994,12 +994,16 @@
     /* النجوم */
     ctx.fillStyle = '#8a6b00'; ctx.font = '700 25px Cairo, sans-serif';
     ctx.fillText('نجوم المراحل', W / 2, 718);
-    const stars = totalStars(), perRow = 14, gap = 44, r = 12;
-    for (let row = 0; row < 3; row++) {
-      const rowStars = Math.min(perRow, Math.max(0, stars - row * perRow));
+    /* الشبكة بتتولّد من العدد الأقصى المحسوب فعلًا (مش رقم ثابت)،
+       وكل صف بيترصّ من اليمين للشمال وبيتوسّط حسب عدد خلاياه */
+    const stars = Math.min(totalStars(), MAX_STARS), perRow = 14, gap = 44, r = 12;
+    const rows = Math.ceil(MAX_STARS / perRow);
+    for (let row = 0; row < rows; row++) {
+      const cells = Math.min(perRow, MAX_STARS - row * perRow);
+      const rowStars = Math.min(cells, Math.max(0, stars - row * perRow));
       const y = 750 + row * 30;
-      const startX = W / 2 + ((perRow - 1) * gap) / 2;
-      for (let i = 0; i < perRow; i++) drawStar(ctx, startX - i * gap, y, r, i < rowStars ? '#D4AC0D' : '#e8dcc0');
+      const startX = W / 2 + ((cells - 1) * gap) / 2;
+      for (let i = 0; i < cells; i++) drawStar(ctx, startX - i * gap, y, r, i < rowStars ? '#D4AC0D' : '#e8dcc0');
     }
 
     /* الختم */
@@ -1047,11 +1051,12 @@
     const exRaw = S.exam || { score: 0, total: G.exam.length, grade: '—' };
   const bestScore = Math.max(exRaw.score || 0, exRaw.best || 0);
   const ex = { score: bestScore, total: exRaw.total || G.exam.length, grade: exRaw.grade || '—' };
-    return 'السلام عليكم مستر جاد \nأنا ' + S.name + ' من الصف الرابع الابتدائي.\n' +
-      'خلصت لعبة «عباقرة الدراسات» \n' +
-      'النجوم: ' + totalStars() + ' من ' + MAX_STARS + '\n' +
-      'الامتحان الشامل: ' + ex.score + ' من ' + ex.total + ' — ' + ex.grade + '\n' +
-      'اللعبة: https://mrgad-geostd.github.io/mr-gad-genius-g4/';
+    /* كل حاجة هنا بتتاخد من إعدادات اللعبة — مفيش اسم صف ثابت في الكود */
+    return 'السلام عليكم ' + CFG.teacher + '\nأنا ' + S.name + ' — ' + CFG.gradeFull + '.\n' +
+      'خلصت لعبة «' + CFG.titleFull + '»\n' +
+      'النجوم: ' + ar(totalStars()) + ' من ' + ar(MAX_STARS) + '\n' +
+      'الامتحان الشامل: ' + ar(ex.score) + ' من ' + ar(ex.total) + ' — ' + ex.grade + '\n' +
+      'اللعبة: https://' + CFG.siteUrl + '/';
   }
   $('#btn-download') && $('#btn-download').addEventListener('click', () => {
     sfx.tap();
