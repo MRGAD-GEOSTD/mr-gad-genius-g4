@@ -138,6 +138,22 @@
       $('#btn-go').click(); await sleep(120);
       if (!$('#screen-map').classList.contains('active')) throw new Error('شاشة الخريطة ما ظهرتش');
       L('signup_ok');
+      const sm = SHOT && SHOT.match(/^st(\d+|exam)$/);
+      if (sm) {
+        const target = sm[1] === 'exam' ? -1 : parseInt(sm[1], 10);
+        const upto = target < 0 ? 13 : target;
+        for (let i = 0; i <= upto; i++) {
+          await playStage(i);
+          await sleep(80);
+          if (document.querySelector('#screen-result').classList.contains('active')) {
+            document.querySelector('#btn-result-map').click();
+            await sleep(120);
+          }
+        }
+        if (target < 0) { tap(document.querySelector('#map-canvas .st-exam, .st[data-i="exam"]')); await sleep(300); }
+        else { tap(document.querySelector('#map-canvas .st[data-i="' + target + '"]')); await sleep(300); }
+        await sleep(700); freeze(); await sleep(300); L('SHOT_READY'); return;
+      }
       if (SHOT === 'map') { await sleep(900); freeze(); await sleep(300); L('SHOT_READY'); return; }
       if (SHOT === 'stage') { tap(document.querySelector('#map-canvas .st[data-i="0"]')); await sleep(900); freeze(); await sleep(300); L('SHOT_READY'); return; }
       if (SHOT === 'review') { tap(document.querySelector('#map-canvas .st[data-i="0"]')); await sleep(200); document.querySelector('#btn-review').click(); await sleep(200); L('SHOT_READY'); return; }
