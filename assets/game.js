@@ -857,7 +857,7 @@
     const el = $(boxSel); if (!el) return;
     const list = (R && R.wrong) || [];
     if (!list.length) {
-      el.innerHTML = '<div class="wrong-empty">مفيش غلطات هنا — جاوبت كل حاجة صح من أول مرة! 🌟</div>';
+      el.innerHTML = '<div class="wrong-empty">مفيش غلطات هنا — جاوبت كل حاجة صح من أول مرة! <span class="star-glyph">★</span></div>';
       return;
     }
     el.innerHTML = '<h3 class="wrong-h">غلطاتي (' + ar(list.length) + ')</h3>' +
