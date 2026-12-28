@@ -946,6 +946,10 @@
     ctx.strokeStyle = 'rgba(212,172,13,.16)'; ctx.lineWidth = 2;
     for (let x = -H; x < W; x += 48) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x + H, H); ctx.stroke(); }
 
+    const glow = ctx.createRadialGradient(W / 2, 600, 60, W / 2, 600, 660);
+    glow.addColorStop(0, 'rgba(255,255,255,.95)'); glow.addColorStop(1, 'rgba(255,255,255,0)');
+    ctx.fillStyle = glow; ctx.fillRect(0, 0, W, H);
+
     /* إطار */
     ctx.strokeStyle = '#D4AC0D'; ctx.lineWidth = 14; ctx.strokeRect(26, 26, W - 52, H - 52);
     ctx.strokeStyle = '#1B4F72'; ctx.lineWidth = 4; ctx.strokeRect(54, 54, W - 108, H - 108);
@@ -977,47 +981,36 @@
     ctx.strokeStyle = 'rgba(27,79,114,.3)'; ctx.lineWidth = 3;
     ctx.beginPath(); ctx.moveTo(320, 344); ctx.lineTo(W - 320, 344); ctx.stroke();
 
-    /* الاسم */
-    ctx.fillStyle = '#5f7280'; ctx.font = '600 27px Cairo, sans-serif';
-    ctx.fillText('تُمنح هذه الشهادة بكل فخر إلى', W / 2, 392);
+    /* الاسم داخل لوحة دهبية */
+    ctx.fillStyle = '#5f7280'; ctx.font = '600 26px Cairo, sans-serif';
+    ctx.fillText('تُمنح هذه الشهادة بكل فخر إلى', W / 2, 386);
+    const plaqueW = 920, plaqueH = 138, plaqueY = 414;
+    roundRect(ctx, W / 2 - plaqueW / 2, plaqueY, plaqueW, plaqueH, 28);
+    ctx.fillStyle = 'rgba(255,255,255,.94)'; ctx.fill();
+    ctx.strokeStyle = 'rgba(212,172,13,.9)'; ctx.lineWidth = 4; ctx.stroke();
+    roundRect(ctx, W / 2 - plaqueW / 2 + 11, plaqueY + 11, plaqueW - 22, plaqueH - 22, 20);
+    ctx.strokeStyle = 'rgba(27,79,114,.22)'; ctx.lineWidth = 2; ctx.stroke();
     const nmTxt = S.name || 'بطل الدراسات';
-    let nmSize = 84;
+    let nmSize = 74;
     ctx.font = '900 ' + nmSize + 'px Cairo, sans-serif';
-    while (nmSize > 44 && ctx.measureText(nmTxt).width > 780) {
+    while (nmSize > 40 && ctx.measureText(nmTxt).width > plaqueW - 100) {
       nmSize -= 4; ctx.font = '900 ' + nmSize + 'px Cairo, sans-serif';
     }
-    ctx.fillStyle = '#1B4F72'; ctx.lineWidth = 2.4; ctx.strokeStyle = '#1B4F72';
-    ctx.strokeText(nmTxt, W / 2, 464);
-    ctx.fillText(nmTxt, W / 2, 464);
-    ctx.strokeStyle = '#D4AC0D'; ctx.lineWidth = 4;
-    const nm = ctx.measureText(S.name || '').width;
-    const nw = Math.min(820, Math.max(420, nm + 220));
-    ctx.beginPath(); ctx.moveTo(W / 2 - nw / 2, 542); ctx.lineTo(W / 2 + nw / 2, 542); ctx.stroke();
+    ctx.fillStyle = '#1B4F72';
+    ctx.fillText(nmTxt, W / 2, plaqueY + plaqueH / 2 + 6);
 
-    /* النص */
-    const exRaw = S.exam || { score: 0, total: G.exam.length, grade: '—' };
-  const bestScore = Math.max(exRaw.score || 0, exRaw.best || 0);
-  const exTotal = G.exam.length;   /* عدد أسئلة الامتحان الشامل الحقيقي — مش القيمة القديمة المحفوظة */
-  const ex = { score: Math.min(bestScore, exTotal), total: exTotal, grade: exRaw.grade || '—' };
-    ctx.fillStyle = '#2b3d4a'; ctx.font = '600 28px Cairo, sans-serif';
-    ctx.fillText('لإتمامه ' + ar(TOTAL_STAGES) + ' مرحلة من مراحل مراجعة منهج الدراسات الاجتماعية بنجاح،', W / 2, 584);
-    ctx.fillText('وحصوله على ' + ar(totalStars()) + ' نجمة من ' + ar(MAX_STARS) + ' نجمة،', W / 2, 628);
-    ctx.fillText('واجتيازه الامتحان الشامل بنتيجة ' + ar(ex.score) + ' من ' + ar(ex.total) + ' — تقدير: ' + ex.grade, W / 2, 672);
+    /* النص — من غير أي أرقام أو درجات (طلب مستر جاد) */
+    ctx.fillStyle = '#2b3d4a'; ctx.font = '600 29px Cairo, sans-serif';
+    ctx.fillText('لإتمامه مراحل مراجعة منهج الدراسات الاجتماعية بنجاح،', W / 2, 608);
+    ctx.fillText('وإظهاره حماسًا وشغفًا في كل تحدٍّ واجهه.', W / 2, 654);
 
-    /* النجوم */
-    ctx.fillStyle = '#8a6b00'; ctx.font = '700 25px Cairo, sans-serif';
-    ctx.fillText('نجوم المراحل', W / 2, 718);
-    /* الشبكة بتتولّد من العدد الأقصى المحسوب فعلًا (مش رقم ثابت)،
-       وكل صف بيترصّ من اليمين للشمال وبيتوسّط حسب عدد خلاياه */
-    const stars = Math.min(totalStars(), MAX_STARS), perRow = 14, gap = 44, r = 12;
-    const rows = Math.ceil(MAX_STARS / perRow);
-    for (let row = 0; row < rows; row++) {
-      const cells = Math.min(perRow, MAX_STARS - row * perRow);
-      const rowStars = Math.min(cells, Math.max(0, stars - row * perRow));
-      const y = 750 + row * 30;
-      const startX = W / 2 + ((cells - 1) * gap) / 2;
-      for (let i = 0; i < cells; i++) drawStar(ctx, startX - i * gap, y, r, i < rowStars ? '#D4AC0D' : '#e8dcc0');
-    }
+    drawDiamonds(ctx, W / 2, 712, 330);
+
+    /* شريط التشجيع */
+    ctx.fillStyle = '#1B4F72'; ctx.fillRect(W / 2 - 470, 748, 940, 68);
+    ctx.strokeStyle = '#D4AC0D'; ctx.lineWidth = 3; ctx.strokeRect(W / 2 - 470, 748, 940, 68);
+    ctx.fillStyle = '#F2C94C'; ctx.font = '700 27px Cairo, sans-serif';
+    ctx.fillText('كل خطوة بتخطيها بتقرّبك من حلمك… استمر يا بطل.', W / 2, 783);
 
     /* الختم */
     const sx = 296, sy = 914;
@@ -1041,13 +1034,40 @@
 
     /* التاريخ */
     ctx.fillStyle = '#5f7280'; ctx.font = '600 23px Cairo, sans-serif';
-    ctx.fillText('التاريخ: ' + arabicDate(), W / 2, 884);
+    ctx.fillText('التاريخ: ' + arabicDate(), W / 2, 872);
 
     /* التذييل */
     ctx.fillStyle = '#1B4F72'; ctx.fillRect(118, H - 132, W - 236, 56);
     ctx.fillStyle = '#F2C94C'; ctx.font = '700 21px Cairo, sans-serif';
     ctx.fillText(CFG.titleFull + '  ·  للتواصل: ' + CFG.phone + '  ·  ' + CFG.siteUrl, W / 2, H - 104);
   }
+  function roundRect(ctx, x, y, w, h, r) {
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.lineTo(x + w - r, y); ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+    ctx.lineTo(x + w, y + h - r); ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+    ctx.lineTo(x + r, y + h); ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+    ctx.lineTo(x, y + r); ctx.quadraticCurveTo(x, y, x + r, y);
+    ctx.closePath();
+  }
+  function drawDiamonds(ctx, cx, cy, halfW) {
+    ctx.save();
+    ctx.strokeStyle = 'rgba(27,79,114,.28)'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(cx - halfW, cy); ctx.lineTo(cx - 40, cy); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(cx + 40, cy); ctx.lineTo(cx + halfW, cy); ctx.stroke();
+    [[-halfW, 6], [halfW, 6]].forEach(function (d) {
+      ctx.save(); ctx.translate(cx + d[0], cy); ctx.rotate(Math.PI / 4);
+      ctx.fillStyle = '#D4AC0D'; ctx.fillRect(-d[1], -d[1], d[1] * 2, d[1] * 2); ctx.restore();
+    });
+    for (var i = -2; i <= 2; i++) {
+      var sz = i === 0 ? 9 : (Math.abs(i) === 1 ? 6 : 4);
+      ctx.save(); ctx.translate(cx + i * 26, cy); ctx.rotate(Math.PI / 4);
+      ctx.fillStyle = i === 0 ? '#D4AC0D' : 'rgba(212,172,13,.6)';
+      ctx.fillRect(-sz, -sz, sz * 2, sz * 2); ctx.restore();
+    }
+    ctx.restore();
+  }
+
   function drawStar(ctx, cx, cy, r, color) {
     ctx.save(); ctx.translate(cx, cy); ctx.beginPath();
     for (let i = 0; i < 10; i++) {
@@ -1061,15 +1081,9 @@
   }
 
   function certMessage() {
-    const exRaw = S.exam || { score: 0, total: G.exam.length, grade: '—' };
-  const bestScore = Math.max(exRaw.score || 0, exRaw.best || 0);
-  const exTotal = G.exam.length;   /* عدد أسئلة الامتحان الشامل الحقيقي — مش القيمة القديمة المحفوظة */
-  const ex = { score: Math.min(bestScore, exTotal), total: exTotal, grade: exRaw.grade || '—' };
-    /* كل حاجة هنا بتتاخد من إعدادات اللعبة — مفيش اسم صف ثابت في الكود */
+    /* كل حاجة هنا بتتاخد من إعدادات اللعبة — مفيش اسم صف ثابت في الكود، ومفيش أي درجات */
     return 'السلام عليكم ' + CFG.teacher + '\nأنا ' + S.name + ' — ' + CFG.gradeFull + '.\n' +
       'خلصت لعبة «' + CFG.titleFull + '»\n' +
-      'النجوم: ' + ar(totalStars()) + ' من ' + ar(MAX_STARS) + '\n' +
-      'الامتحان الشامل: ' + ar(ex.score) + ' من ' + ar(ex.total) + ' — ' + ex.grade + '\n' +
       'اللعبة: https://' + CFG.siteUrl + '/';
   }
   $('#btn-download') && $('#btn-download').addEventListener('click', () => {
@@ -1092,8 +1106,7 @@
   $('#btn-share') && $('#btn-share').addEventListener('click', async () => {
     sfx.tap();
     const cv = $('#cert-canvas');
-    const text = 'أنا ' + S.name + ' وخلصت لعبة «عباقرة الدراسات مع مستر جاد»!  ' + totalStars() + ' نجمة ونتيجة الامتحان ' +
-      (S.exam ? S.exam.score + '/' + S.exam.total : '—') + '. العبوا معايا:';
+    const text = 'أنا ' + S.name + ' وخلصت لعبة «عباقرة الدراسات مع مستر جاد»! العبوا معايا:';
     const url = 'https://mrgad-geostd.github.io/mr-gad-genius-g4/';
     try {
       const blob = await new Promise(res => cv.toBlob(res, 'image/png'));
