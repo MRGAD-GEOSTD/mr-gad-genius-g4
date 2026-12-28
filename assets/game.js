@@ -868,15 +868,17 @@
         pool.forEach(o => {
           if (placed[o.i] !== bi) return;
           const s = document.createElement('span');
-          s.textContent = o.t; s.style.cursor = 'pointer';
-          s.addEventListener('click', () => { delete placed[o.i]; sel = null; paint(); });
+          s.textContent = o.t; s.style.cursor = 'pointer'; s.dataset.i = o.i;
           box.appendChild(s);
         });
       });
       $$('#q-area .bin').forEach(bin => {
         bin.onclick = (e) => {
-          if (e.target.tagName === 'SPAN') return;
-          if (sel === null) { toast('اختار عنصر الأول '); return; }
+          const chip = (e.target && e.target.closest) ? e.target.closest('.bin-items span') : null;
+          if (sel === null) {
+            if (chip) { delete placed[+chip.dataset.i]; paint(); return; }
+            toast('اختار عنصر الأول '); return;
+          }
           placed[sel] = +bin.dataset.b; sel = null; sfx.tap(); paint();
           if (Object.keys(placed).length === q.items.length) {
             const ok = q.items.every((it, i) => placed[i] === it[1]);
