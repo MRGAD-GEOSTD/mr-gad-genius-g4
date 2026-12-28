@@ -21,12 +21,106 @@
   const MAX_STARS = TOTAL_STAGES * 3;
 
   /* ---------- الحالة ---------- */
-  const blank = () => ({ name: '', avatar: 0, points: 0, stages: {}, exam: null, notifs: [], badges: [], sound: true, started: false });
+  const blank = () => ({ name: '', avatar: 0, points: 0, stages: {}, exam: null, notifs: [], badges: [], sound: true, started: false, resume: null });
   let S = blank();
   function load() {
     try { const raw = localStorage.getItem(STORE); if (raw) S = Object.assign(blank(), JSON.parse(raw)); } catch (e) {}
   }
-  function save() { try { localStorage.setItem(STORE, JSON.stringify(S)); } catch (e) {} }
+  function save() { try { localStorage.setItem(STORE, JSON.stringify(S)); mirror(); } catch (e) {} }
+
+  /* ===== حفظ التقدم: ملف منفصل لكل اسم + استكمال من نفس المكان ===== */
+  const PROF_KEY = STORE + '_profiles';
+  const normName = n => String(n || '').trim().replace(/\s+/g, ' ');
+  function readProfiles() { try { return JSON.parse(localStorage.getItem(PROF_KEY) || '{}') || {}; } catch (e) { return {}; } }
+  function writeProfiles(p) { try { localStorage.setItem(PROF_KEY, JSON.stringify(p)); } catch (e) {} }
+  function mirror() { const n = normName(S.name); if (!n) return; const p = readProfiles(); p[n] = S; writeProfiles(p); }
+  function loadProfile(n) { const p = readProfiles(); return p[normName(n)] || null; }
+  function saveResume() {
+    if (!R) return;
+    S.resume = { mode: R.mode, idx: R.idx, n: R.n, attempts: R.attempts, points: R.points,
+      firstTry: R.firstTry, correct: R.correct, ids: (R.list || []).map(q => q.id),
+      wrong: (R.wrong || []).map(q => q.id), at: Date.now() };
+    save();
+  }
+  function restoreRun() {
+    const r = S.resume; if (!r || !R) return false;
+    const byId = {}; (R.list || []).forEach(q => { byId[q.id] = q; });
+    const list = (r.ids || []).map(id => byId[id]).filter(Boolean);
+    if (!list.length) return false;
+    R.list = list; R.n = Math.min(r.n || 0, list.length - 1);
+    R.attempts = r.attempts || 0; R.points = r.points || 0;
+    R.firstTry = r.firstTry || 0; R.correct = r.correct || 0;
+    R.wrong = (r.wrong || []).map(id => list.filter(q => q.id === id)[0]).filter(Boolean);
+    return true;
+  }
+  function nextStageIdx() {
+    for (let i = 0; i < TOTAL_STAGES; i++) if (!(S.stages[i] && S.stages[i].done)) return i;
+    return -1;
+  }
+  function lastSpotLabel() {
+    if (S.resume && S.resume.mode === 'exam') return { t: 'الامتحان الشامل', sub: 'وقفت عند سؤال ' + ar((S.resume.n || 0) + 1) + ' من ' + ar((S.resume.ids || []).length), exam: true };
+    if (S.resume && typeof S.resume.idx === 'number') {
+      const st = G.stages[S.resume.idx] || {};
+      return { t: 'المرحلة ' + ar(S.resume.idx + 1) + (st.t ? ': ' + st.t : ''), sub: 'وقفت عند سؤال ' + ar((S.resume.n || 0) + 1) + ' من ' + ar((S.resume.ids || []).length), idx: S.resume.idx };
+    }
+    const nx = nextStageIdx();
+    if (nx < 0) return { t: 'الامتحان الشامل', sub: 'كل المراحل خلصت — فاضل الامتحان الشامل', exam: true };
+    const st = G.stages[nx] || {};
+    return { t: 'المرحلة ' + ar(nx + 1) + (st.t ? ': ' + st.t : ''), sub: 'المرحلة الجاية في انتظارك', idx: nx };
+  }
+  function renderResumeCard() {
+    const has = S.name && (doneCount() > 0 || S.exam || S.resume);
+    const old = document.getElementById('resume-card');
+    if (!has) { if (old) old.remove(); return; }
+    const spot = lastSpotLabel();
+    if (!old) {
+      const card = document.createElement('div');
+      card.id = 'resume-card';
+      card.innerHTML = '<div class="rc-hello">أهلاً يا <b id="rc-name"></b> 👋</div>' +
+        '<div class="rc-spot" id="rc-spot"></div>' +
+        '<div class="rc-actions">' +
+        '<button class="btn btn-gold" id="rc-continue">كمّل من حيث وقفت</button>' +
+        '<button class="btn btn-ghost" id="rc-fresh">ابدأ من جديد</button></div>';
+      const box = document.getElementById('intro-actions') || document.querySelector('.intro-actions') ||
+        (document.getElementById('btn-start') ? document.getElementById('btn-start').parentNode : null) ||
+        document.getElementById('screen-intro');
+      if (!box) return;
+      box.insertBefore(card, box.firstChild);
+      const stl = document.createElement('style');
+      stl.textContent = '#resume-card{background:#fffdf6;border:2px solid #D4AC0D;border-radius:18px;padding:14px 16px;margin:0 0 14px;box-shadow:0 8px 24px rgba(27,79,114,.14);text-align:center}' +
+        '#resume-card .rc-hello{font-weight:900;font-size:1.12rem;color:#1B4F72}' +
+        '#resume-card .rc-spot{font-weight:700;color:#2b3d4a;margin-top:4px;font-size:.98rem}' +
+        '#resume-card .rc-sub{color:#5f7280;font-weight:600;font-size:.86rem;margin-top:2px}' +
+        '#resume-card .rc-actions{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:12px}' +
+        '#resume-card .btn{min-width:160px}';
+      document.head.appendChild(stl);
+      document.getElementById('rc-continue').addEventListener('click', function () {
+        sfx.tap();
+        if (S.resume) {
+          if (S.resume.mode === 'exam') startExam(); else openStage(S.resume.idx);
+          speak('أهلاً بيك تاني يا ' + S.name + '! يلا نكمل من نفس المكان.');
+        } else {
+          paintHud(); renderMap(); show('screen-map');
+          speak('أهلاً بيك تاني يا ' + S.name + '! يلا نكمل.');
+        }
+      });
+      document.getElementById('rc-fresh').addEventListener('click', function () {
+        sfx.tap();
+        if (!confirm('متأكد؟ ده هيمسح كل تقدمك في اللعبة دي — المراحل والنجوم والمفاتيح ونتيجة الامتحان. مش هينفع نرجّعها.')) return;
+        const name = S.name, avatar = S.avatar, sound = S.sound;
+        S = blank(); S.name = name; S.avatar = avatar; S.sound = sound; S.started = true; save();
+        const c = document.getElementById('resume-card'); if (c) c.remove();
+        const b0 = document.getElementById('btn-start'); if (b0) { b0.textContent = 'يلا نبدأ الرحلة'; b0.hidden = false; }
+        openSignup();
+      });
+    }
+    document.getElementById('rc-name').textContent = S.name;
+    document.getElementById('rc-spot').innerHTML = spot.t + '<div class="rc-sub">' + spot.sub + '</div>';
+    const bs = document.getElementById('btn-start'), br = document.getElementById('btn-resume');
+    if (bs) bs.hidden = true;
+    if (br) br.hidden = true;
+  }
+
   load();
   /* إصلاح أي نتيجة امتحان محفوظة بعدد أسئلة غلط (كانت بتحصل بعد مراجعة الغلطات) */
   if (S.exam && S.exam.total !== G.exam.length) {
@@ -296,6 +390,7 @@
     }
     const hasProgress = S.name && (doneCount() > 0 || S.exam);
     $('#btn-resume').hidden = !hasProgress;
+    renderResumeCard();
     if (hasProgress) $('#btn-start').textContent = 'امسح التقدم وابدأ من الأول';
   }
   $('#btn-start') && $('#btn-start').addEventListener('click', () => {
@@ -335,7 +430,9 @@
     }
     $('#name-hint').classList.remove('bad');
     $('#name-hint').textContent = 'من ٣ حروف على الأقل، وممكن بالعربي أو الإنجليزي.';
-    S.name = v; S.started = true; save(); paintHud();
+    const prof = loadProfile(v);
+    if (prof && normName(prof.name) !== normName(S.name)) { S = Object.assign(blank(), prof); S.name = v; S.started = true; save(); paintHud(); }
+    else { S.name = v; S.started = true; save(); paintHud(); }
     pushNotif('أهلاً بيك يا ' + v + ' في عباقرة الدراسات! أول مرحلة في انتظارك ', 'info');
     renderMap(); show('screen-map');
     speak('أهلاً بيك يا ' + v + ' في عباقرة الدراسات! يلا نبدأ رحلتنا.');
@@ -443,6 +540,8 @@
   function openStage(i) {
     const qs = G.questions.filter(q => q.s === i);
     R = { mode: 'stage', idx: i, list: qs, n: 0, attempts: 0, points: 0, firstTry: 0, correct: 0, wrong: [] };
+    if (S.resume && S.resume.mode === 'stage' && S.resume.idx === i) restoreRun();
+    saveResume();
     const st = G.stages[i];
     $('#stage-kicker').textContent = 'الوحدة ' + ['الأولى','الثانية','الثالثة'][st.u] + ' · ' + G.units[st.u].title;
     $('#stage-title').textContent = 'المرحلة ' + ar(i + 1) + ': ' + st.t;
@@ -458,6 +557,7 @@
   }
   function startExam() {
     R = { mode: 'exam', idx: -1, list: G.exam.map(id => G.questions.find(q => q.id === id)), n: 0, attempts: 0, points: 0, firstTry: 0, correct: 0, wrong: [] };
+    if (S.resume && S.resume.mode === 'exam') restoreRun();
     $('#stage-kicker').textContent = 'الختام';
     $('#stage-title').textContent = 'الامتحان الشامل — ' + ar(R.list.length) + ' سؤال';
     paintScene(TOTAL_STAGES + 1);
@@ -498,6 +598,7 @@
     const area = $('#q-area');
     area.innerHTML = '';
     ({ mcq: renderMcq, tf: renderTf, compass: renderCompass, match: renderMatch, order: renderOrder, sort: renderSort, map: renderMapQ }[q.t] || renderMcq)(q, area);
+    saveResume();
   }
   const COACH_LINES = ['أنا معاك! فكّر كويس وأنا هساعدك.', 'خد وقتك، مفيش استعجال.', 'اقرأ السؤال مرتين قبل ما تجاوب.', 'لو مش متأكد، استخدم تلميح صقر النيل ', 'إجاباتك الصح بتبني نجومك '];
   const pickCoach = () => COACH_LINES[Math.floor(Math.random() * COACH_LINES.length)];
@@ -507,7 +608,7 @@
   function succeed(q, msg) {
     const pts = R.attempts === 0 ? 100 : 40;
     if (R.attempts === 0) R.firstTry++;
-    R.correct++; R.points += pts; S.points += pts; save(); paintHud();
+    R.correct++; R.points += pts; S.points += pts; save(); paintHud(); saveResume();
     sfx.ok();
     const fb = $('#q-feedback');
     fb.className = 'q-feedback ok show';
@@ -524,7 +625,7 @@
     return '';
   }
   function fail(q) {
-    R.attempts++; sfx.soft();
+    R.attempts++; sfx.soft(); saveResume();
     if (R.wrong && !R.wrong.some(function (w) { return w.id === q.id; })) R.wrong.push(q);
     const fb = $('#q-feedback');
     fb.className = 'q-feedback try show';
@@ -816,6 +917,7 @@
     const prev = S.stages[i];
     const best = prev && prev.stars ? Math.max(prev.stars, stars) : stars;
     S.stages[i] = { done: true, stars: best, points: Math.max((prev && prev.points) || 0, R.points) };
+    S.resume = null;
     save();
     sfx.star(); setTimeout(function () { sfx.win(); }, 350);
     const st = G.stages[i];
@@ -913,6 +1015,7 @@
     const grade = gradeOf(pct);
     const prev = S.exam;
     S.exam = { score, total, pct, grade, date: Date.now(), best: Math.max(score, (prev && prev.best) || 0) };
+    S.resume = null;
     save();
     sfx.star(); setTimeout(() => sfx.win(), 400);
     $('#exam-medal').innerHTML = pct >= 80 ? ICON.trophy : pct >= 50 ? ICON.medal : ICON.star;
