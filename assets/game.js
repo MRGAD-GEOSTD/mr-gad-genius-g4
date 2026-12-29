@@ -21,114 +21,13 @@
   const MAX_STARS = TOTAL_STAGES * 3;
 
   /* ---------- الحالة ---------- */
-  const blank = () => ({ name: '', avatar: 0, points: 0, stages: {}, exam: null, notifs: [], badges: [], sound: true, started: false, resume: null });
+  const blank = () => ({ name: '', avatar: 0, points: 0, stages: {}, exam: null, notifs: [], badges: [], sound: true, started: false });
   let S = blank();
   function load() {
     try { const raw = localStorage.getItem(STORE); if (raw) S = Object.assign(blank(), JSON.parse(raw)); } catch (e) {}
   }
-  function save() { try { localStorage.setItem(STORE, JSON.stringify(S)); mirror(); } catch (e) {} }
-
-  /* ===== حفظ التقدم: ملف منفصل لكل اسم + استكمال من نفس المكان ===== */
-  const PROF_KEY = STORE + '_profiles';
-  const normName = n => String(n || '').trim().replace(/\s+/g, ' ');
-  function readProfiles() { try { return JSON.parse(localStorage.getItem(PROF_KEY) || '{}') || {}; } catch (e) { return {}; } }
-  function writeProfiles(p) { try { localStorage.setItem(PROF_KEY, JSON.stringify(p)); } catch (e) {} }
-  function mirror() { const n = normName(S.name); if (!n) return; const p = readProfiles(); p[n] = S; writeProfiles(p); }
-  function loadProfile(n) { const p = readProfiles(); return p[normName(n)] || null; }
-  function saveResume() {
-    if (!R) return;
-    S.resume = { mode: R.mode, idx: R.idx, n: R.n, attempts: R.attempts, points: R.points,
-      firstTry: R.firstTry, correct: R.correct, ids: (R.list || []).map(q => q.id),
-      wrong: (R.wrong || []).map(q => q.id), at: Date.now() };
-    save();
-  }
-  function restoreRun() {
-    const r = S.resume; if (!r || !R) return false;
-    const byId = {}; (R.list || []).forEach(q => { byId[q.id] = q; });
-    const list = (r.ids || []).map(id => byId[id]).filter(Boolean);
-    if (!list.length) return false;
-    R.list = list; R.n = Math.min(r.n || 0, list.length - 1);
-    R.attempts = r.attempts || 0; R.points = r.points || 0;
-    R.firstTry = r.firstTry || 0; R.correct = r.correct || 0;
-    R.wrong = (r.wrong || []).map(id => list.filter(q => q.id === id)[0]).filter(Boolean);
-    return true;
-  }
-  function nextStageIdx() {
-    for (let i = 0; i < TOTAL_STAGES; i++) if (!(S.stages[i] && S.stages[i].done)) return i;
-    return -1;
-  }
-  function lastSpotLabel() {
-    if (S.resume && S.resume.mode === 'exam') return { t: 'الامتحان الشامل', sub: 'وقفت عند سؤال ' + ar((S.resume.n || 0) + 1) + ' من ' + ar((S.resume.ids || []).length), exam: true };
-    if (S.resume && typeof S.resume.idx === 'number') {
-      const st = G.stages[S.resume.idx] || {};
-      return { t: 'المرحلة ' + ar(S.resume.idx + 1) + (st.t ? ': ' + st.t : ''), sub: 'وقفت عند سؤال ' + ar((S.resume.n || 0) + 1) + ' من ' + ar((S.resume.ids || []).length), idx: S.resume.idx };
-    }
-    const nx = nextStageIdx();
-    if (nx < 0) return { t: 'الامتحان الشامل', sub: 'كل المراحل خلصت — فاضل الامتحان الشامل', exam: true };
-    const st = G.stages[nx] || {};
-    return { t: 'المرحلة ' + ar(nx + 1) + (st.t ? ': ' + st.t : ''), sub: 'المرحلة الجاية في انتظارك', idx: nx };
-  }
-  function renderResumeCard() {
-    const has = S.name && (doneCount() > 0 || S.exam || S.resume);
-    const old = document.getElementById('resume-card');
-    if (!has) { if (old) old.remove(); return; }
-    const spot = lastSpotLabel();
-    if (!old) {
-      const card = document.createElement('div');
-      card.id = 'resume-card';
-      card.innerHTML = '<div class="rc-hello">أهلاً يا <b id="rc-name"></b> 👋</div>' +
-        '<div class="rc-spot" id="rc-spot"></div>' +
-        '<div class="rc-actions">' +
-        '<button class="btn btn-gold" id="rc-continue">كمّل من حيث وقفت</button>' +
-        '<button class="btn btn-ghost" id="rc-fresh">ابدأ من جديد</button></div>';
-      const box = document.getElementById('intro-actions') || document.querySelector('.intro-actions') ||
-        (document.getElementById('btn-start') ? document.getElementById('btn-start').parentNode : null) ||
-        document.getElementById('screen-intro');
-      if (!box) return;
-      box.insertBefore(card, box.firstChild);
-      const stl = document.createElement('style');
-      stl.textContent = '#resume-card{background:#fffdf6;border:2px solid #D4AC0D;border-radius:18px;padding:14px 16px;margin:0 0 14px;box-shadow:0 8px 24px rgba(27,79,114,.14);text-align:center}' +
-        '#resume-card .rc-hello{font-weight:900;font-size:1.12rem;color:#1B4F72}' +
-        '#resume-card .rc-spot{font-weight:700;color:#2b3d4a;margin-top:4px;font-size:.98rem}' +
-        '#resume-card .rc-sub{color:#5f7280;font-weight:600;font-size:.86rem;margin-top:2px}' +
-        '#resume-card .rc-actions{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:12px}' +
-        '#resume-card .btn{min-width:160px}';
-      document.head.appendChild(stl);
-      document.getElementById('rc-continue').addEventListener('click', function () {
-        sfx.tap();
-        if (S.resume) {
-          if (S.resume.mode === 'exam') startExam(); else openStage(S.resume.idx);
-          speak('أهلاً بيك تاني يا ' + S.name + '! يلا نكمل من نفس المكان.');
-        } else {
-          paintHud(); renderMap(); show('screen-map');
-          speak('أهلاً بيك تاني يا ' + S.name + '! يلا نكمل.');
-        }
-      });
-      document.getElementById('rc-fresh').addEventListener('click', function () {
-        sfx.tap();
-        if (!confirm('متأكد؟ ده هيمسح كل تقدمك في اللعبة دي — المراحل والنجوم والمفاتيح ونتيجة الامتحان. مش هينفع نرجّعها.')) return;
-        const name = S.name, avatar = S.avatar, sound = S.sound;
-        S = blank(); S.name = name; S.avatar = avatar; S.sound = sound; S.started = true; save();
-        const c = document.getElementById('resume-card'); if (c) c.remove();
-        const b0 = document.getElementById('btn-start'); if (b0) { b0.textContent = 'يلا نبدأ الرحلة'; b0.hidden = false; }
-        openSignup();
-      });
-    }
-    document.getElementById('rc-name').textContent = S.name;
-    document.getElementById('rc-spot').innerHTML = spot.t + '<div class="rc-sub">' + spot.sub + '</div>';
-    const bs = document.getElementById('btn-start'), br = document.getElementById('btn-resume');
-    if (bs) bs.hidden = true;
-    if (br) br.hidden = true;
-  }
-
+  function save() { try { localStorage.setItem(STORE, JSON.stringify(S)); } catch (e) {} }
   load();
-  /* إصلاح أي نتيجة امتحان محفوظة بعدد أسئلة غلط (كانت بتحصل بعد مراجعة الغلطات) */
-  if (S.exam && S.exam.total !== G.exam.length) {
-    S.exam.total = G.exam.length;
-    if (typeof S.exam.score === 'number' && S.exam.score > S.exam.total) S.exam.score = S.exam.total;
-    if (typeof S.exam.best === 'number' && S.exam.best > S.exam.total) S.exam.best = S.exam.total;
-    save();
-  }
 
   /* ---------- أدوات ---------- */
   const ar = n => String(n).replace(/\d/g, d => '٠١٢٣٤٥٦٧٨٩'[d]);
@@ -390,7 +289,6 @@
     }
     const hasProgress = S.name && (doneCount() > 0 || S.exam);
     $('#btn-resume').hidden = !hasProgress;
-    renderResumeCard();
     if (hasProgress) $('#btn-start').textContent = 'امسح التقدم وابدأ من الأول';
   }
   $('#btn-start') && $('#btn-start').addEventListener('click', () => {
@@ -430,9 +328,7 @@
     }
     $('#name-hint').classList.remove('bad');
     $('#name-hint').textContent = 'من ٣ حروف على الأقل، وممكن بالعربي أو الإنجليزي.';
-    const prof = loadProfile(v);
-    if (prof && normName(prof.name) !== normName(S.name)) { S = Object.assign(blank(), prof); S.name = v; S.started = true; save(); paintHud(); }
-    else { S.name = v; S.started = true; save(); paintHud(); }
+    S.name = v; S.started = true; save(); paintHud();
     pushNotif('أهلاً بيك يا ' + v + ' في عباقرة الدراسات! أول مرحلة في انتظارك ', 'info');
     renderMap(); show('screen-map');
     speak('أهلاً بيك يا ' + v + ' في عباقرة الدراسات! يلا نبدأ رحلتنا.');
@@ -540,8 +436,6 @@
   function openStage(i) {
     const qs = G.questions.filter(q => q.s === i);
     R = { mode: 'stage', idx: i, list: qs, n: 0, attempts: 0, points: 0, firstTry: 0, correct: 0, wrong: [] };
-    if (S.resume && S.resume.mode === 'stage' && S.resume.idx === i) restoreRun();
-    saveResume();
     const st = G.stages[i];
     $('#stage-kicker').textContent = 'الوحدة ' + ['الأولى','الثانية','الثالثة'][st.u] + ' · ' + G.units[st.u].title;
     $('#stage-title').textContent = 'المرحلة ' + ar(i + 1) + ': ' + st.t;
@@ -557,7 +451,6 @@
   }
   function startExam() {
     R = { mode: 'exam', idx: -1, list: G.exam.map(id => G.questions.find(q => q.id === id)), n: 0, attempts: 0, points: 0, firstTry: 0, correct: 0, wrong: [] };
-    if (S.resume && S.resume.mode === 'exam') restoreRun();
     $('#stage-kicker').textContent = 'الختام';
     $('#stage-title').textContent = 'الامتحان الشامل — ' + ar(R.list.length) + ' سؤال';
     paintScene(TOTAL_STAGES + 1);
@@ -598,7 +491,6 @@
     const area = $('#q-area');
     area.innerHTML = '';
     ({ mcq: renderMcq, tf: renderTf, compass: renderCompass, match: renderMatch, order: renderOrder, sort: renderSort, map: renderMapQ }[q.t] || renderMcq)(q, area);
-    saveResume();
   }
   const COACH_LINES = ['أنا معاك! فكّر كويس وأنا هساعدك.', 'خد وقتك، مفيش استعجال.', 'اقرأ السؤال مرتين قبل ما تجاوب.', 'لو مش متأكد، استخدم تلميح صقر النيل ', 'إجاباتك الصح بتبني نجومك '];
   const pickCoach = () => COACH_LINES[Math.floor(Math.random() * COACH_LINES.length)];
@@ -608,7 +500,7 @@
   function succeed(q, msg) {
     const pts = R.attempts === 0 ? 100 : 40;
     if (R.attempts === 0) R.firstTry++;
-    R.correct++; R.points += pts; S.points += pts; save(); paintHud(); saveResume();
+    R.correct++; R.points += pts; S.points += pts; save(); paintHud();
     sfx.ok();
     const fb = $('#q-feedback');
     fb.className = 'q-feedback ok show';
@@ -625,7 +517,7 @@
     return '';
   }
   function fail(q) {
-    R.attempts++; sfx.soft(); saveResume();
+    R.attempts++; sfx.soft();
     if (R.wrong && !R.wrong.some(function (w) { return w.id === q.id; })) R.wrong.push(q);
     const fb = $('#q-feedback');
     fb.className = 'q-feedback try show';
@@ -868,17 +760,15 @@
         pool.forEach(o => {
           if (placed[o.i] !== bi) return;
           const s = document.createElement('span');
-          s.textContent = o.t; s.style.cursor = 'pointer'; s.dataset.i = o.i;
+          s.textContent = o.t; s.style.cursor = 'pointer';
+          s.addEventListener('click', () => { delete placed[o.i]; sel = null; paint(); });
           box.appendChild(s);
         });
       });
       $$('#q-area .bin').forEach(bin => {
         bin.onclick = (e) => {
-          const chip = (e.target && e.target.closest) ? e.target.closest('.bin-items span') : null;
-          if (sel === null) {
-            if (chip) { delete placed[+chip.dataset.i]; paint(); return; }
-            toast('اختار عنصر الأول '); return;
-          }
+          if (e.target.tagName === 'SPAN') return;
+          if (sel === null) { toast('اختار عنصر الأول '); return; }
           placed[sel] = +bin.dataset.b; sel = null; sfx.tap(); paint();
           if (Object.keys(placed).length === q.items.length) {
             const ok = q.items.every((it, i) => placed[i] === it[1]);
@@ -900,11 +790,7 @@
   });
   $('#btn-next') && $('#btn-next').addEventListener('click', () => {
     sfx.tap(); R.n++;
-    if (R.n >= R.list.length) {
-      /* مراجعة الغلطات مش امتحان جديد — مفيش نتيجة جديدة تتحسب */
-      if (R.review) { if (R.mode === 'exam') { show('screen-exam'); } else { renderMap(); show('screen-map'); } return; }
-      R.mode === 'exam' ? finishExam() : finishStage(); return;
-    }
+    if (R.n >= R.list.length) { R.mode === 'exam' ? finishExam() : finishStage(); return; }
     renderQuestion();
   });
   $('#btn-quit') && $('#btn-quit').addEventListener('click', () => {
@@ -919,7 +805,6 @@
     const prev = S.stages[i];
     const best = prev && prev.stars ? Math.max(prev.stars, stars) : stars;
     S.stages[i] = { done: true, stars: best, points: Math.max((prev && prev.points) || 0, R.points) };
-    S.resume = null;
     save();
     sfx.star(); setTimeout(function () { sfx.win(); }, 350);
     const st = G.stages[i];
@@ -987,7 +872,6 @@
       const qs = list.slice();
       if (!qs.length) return;
       R = { mode: mode, idx: idx, list: qs, n: 0, attempts: 0, points: 0, firstTry: 0, correct: 0, wrong: [] };
-      R.review = true;
       if (mode === 'exam') { $('#stage-kicker').textContent = 'مراجعة'; $('#stage-title').textContent = 'الأسئلة اللي غلطت فيها'; }
       show('screen-stage');
       renderQuestion();
@@ -1017,7 +901,6 @@
     const grade = gradeOf(pct);
     const prev = S.exam;
     S.exam = { score, total, pct, grade, date: Date.now(), best: Math.max(score, (prev && prev.best) || 0) };
-    S.resume = null;
     save();
     sfx.star(); setTimeout(() => sfx.win(), 400);
     $('#exam-medal').innerHTML = pct >= 80 ? ICON.trophy : pct >= 50 ? ICON.medal : ICON.star;
@@ -1038,7 +921,15 @@
 
   /* ---------- الشهادة ---------- */
   async function drawCert() {
-    try { if (document.fonts && document.fonts.ready) await document.fonts.ready; } catch (e) {}
+    /* لازم نتأكد إن خط Cairo محمّل فعلاً قبل الرسم — من غير كده الكانفس بيرسم بخط بديل */
+    try {
+      if (document.fonts) {
+        await Promise.all([
+          '900 84px Cairo', '800 40px Cairo', '700 27px Cairo', '600 28px Cairo', '600 27px Cairo', '400 20px Cairo'
+        ].map(function (f) { return document.fonts.load(f, 'شهادة عبقري الدراسات ١٢٣'); }));
+        await document.fonts.ready;
+      }
+    } catch (e) {}
     const cv = $('#cert-canvas'), ctx = cv.getContext('2d');
     const W = cv.width, H = cv.height;
     ctx.clearRect(0, 0, W, H);
@@ -1050,10 +941,6 @@
     ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
     ctx.strokeStyle = 'rgba(212,172,13,.16)'; ctx.lineWidth = 2;
     for (let x = -H; x < W; x += 48) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x + H, H); ctx.stroke(); }
-
-    const glow = ctx.createRadialGradient(W / 2, 600, 60, W / 2, 600, 660);
-    glow.addColorStop(0, 'rgba(255,255,255,.95)'); glow.addColorStop(1, 'rgba(255,255,255,0)');
-    ctx.fillStyle = glow; ctx.fillRect(0, 0, W, H);
 
     /* إطار */
     ctx.strokeStyle = '#D4AC0D'; ctx.lineWidth = 14; ctx.strokeRect(26, 26, W - 52, H - 52);
@@ -1086,36 +973,47 @@
     ctx.strokeStyle = 'rgba(27,79,114,.3)'; ctx.lineWidth = 3;
     ctx.beginPath(); ctx.moveTo(320, 344); ctx.lineTo(W - 320, 344); ctx.stroke();
 
-    /* الاسم داخل لوحة دهبية */
-    ctx.fillStyle = '#5f7280'; ctx.font = '600 26px Cairo, sans-serif';
-    ctx.fillText('تُمنح هذه الشهادة بكل فخر إلى', W / 2, 386);
-    const plaqueW = 920, plaqueH = 138, plaqueY = 414;
-    roundRect(ctx, W / 2 - plaqueW / 2, plaqueY, plaqueW, plaqueH, 28);
-    ctx.fillStyle = 'rgba(255,255,255,.94)'; ctx.fill();
-    ctx.strokeStyle = 'rgba(212,172,13,.9)'; ctx.lineWidth = 4; ctx.stroke();
-    roundRect(ctx, W / 2 - plaqueW / 2 + 11, plaqueY + 11, plaqueW - 22, plaqueH - 22, 20);
-    ctx.strokeStyle = 'rgba(27,79,114,.22)'; ctx.lineWidth = 2; ctx.stroke();
-    const nmTxt = S.name || 'بطل الدراسات';
-    let nmSize = 74;
+    /* الاسم */
+    ctx.fillStyle = '#5f7280'; ctx.font = '600 27px Cairo, sans-serif';
+    ctx.fillText('تُمنح هذه الشهادة بكل فخر إلى', W / 2, 392);
+    /* الاسم: نص واحد بمسافاته الطبيعية، من غير stroke (الـ stroke كان بيزحم الحروف)
+       وحجمه بيصغر لوحده لحد ما يدخل جوّه المنطقة الآمنة بعرض ٧٦٠ */
+    const nmTxt = (S.name || 'بطل الدراسات').trim().replace(/[ ]+/g, ' ');
+    let nmSize = 84;
     ctx.font = '900 ' + nmSize + 'px Cairo, sans-serif';
-    while (nmSize > 40 && ctx.measureText(nmTxt).width > plaqueW - 100) {
+    while (nmSize > 40 && ctx.measureText(nmTxt).width > 760) {
       nmSize -= 4; ctx.font = '900 ' + nmSize + 'px Cairo, sans-serif';
     }
     ctx.fillStyle = '#1B4F72';
-    ctx.fillText(nmTxt, W / 2, plaqueY + plaqueH / 2 + 6);
+    ctx.fillText(nmTxt, W / 2, 464);
+    ctx.strokeStyle = '#D4AC0D'; ctx.lineWidth = 4;
+    const nm = ctx.measureText(S.name || '').width;
+    const nw = Math.min(820, Math.max(420, nm + 220));
+    ctx.beginPath(); ctx.moveTo(W / 2 - nw / 2, 542); ctx.lineTo(W / 2 + nw / 2, 542); ctx.stroke();
 
-    /* النص — من غير أي أرقام أو درجات (طلب مستر جاد) */
-    ctx.fillStyle = '#2b3d4a'; ctx.font = '600 29px Cairo, sans-serif';
-    ctx.fillText('لإتمامه مراحل مراجعة منهج الدراسات الاجتماعية بنجاح،', W / 2, 608);
-    ctx.fillText('وإظهاره حماسًا وشغفًا في كل تحدٍّ واجهه.', W / 2, 654);
+    /* النص */
+    const exRaw = S.exam || { score: 0, total: G.exam.length, grade: '—' };
+  const bestScore = Math.max(exRaw.score || 0, exRaw.best || 0);
+  const ex = { score: bestScore, total: exRaw.total || G.exam.length, grade: exRaw.grade || '—' };
+    ctx.fillStyle = '#2b3d4a'; ctx.font = '600 28px Cairo, sans-serif';
+    ctx.fillText('لإتمامه ' + ar(TOTAL_STAGES) + ' مرحلة من مراحل مراجعة منهج الدراسات الاجتماعية بنجاح،', W / 2, 584);
+    ctx.fillText('وحصوله على ' + ar(totalStars()) + ' نجمة من ' + ar(MAX_STARS) + ' نجمة،', W / 2, 628);
+    ctx.fillText('واجتيازه الامتحان الشامل بنتيجة ' + ar(ex.score) + ' من ' + ar(ex.total) + ' — تقدير: ' + ex.grade, W / 2, 672);
 
-    drawDiamonds(ctx, W / 2, 712, 330);
-
-    /* شريط التشجيع */
-    ctx.fillStyle = '#1B4F72'; ctx.fillRect(W / 2 - 470, 748, 940, 68);
-    ctx.strokeStyle = '#D4AC0D'; ctx.lineWidth = 3; ctx.strokeRect(W / 2 - 470, 748, 940, 68);
-    ctx.fillStyle = '#F2C94C'; ctx.font = '700 27px Cairo, sans-serif';
-    ctx.fillText('كل خطوة بتخطيها بتقرّبك من حلمك… استمر يا بطل.', W / 2, 783);
+    /* النجوم */
+    ctx.fillStyle = '#8a6b00'; ctx.font = '700 25px Cairo, sans-serif';
+    ctx.fillText('نجوم المراحل', W / 2, 718);
+    /* الشبكة بتتولّد من العدد الأقصى المحسوب فعلًا (مش رقم ثابت)،
+       وكل صف بيترصّ من اليمين للشمال وبيتوسّط حسب عدد خلاياه */
+    const stars = Math.min(totalStars(), MAX_STARS), perRow = 14, gap = 44, r = 12;
+    const rows = Math.ceil(MAX_STARS / perRow);
+    for (let row = 0; row < rows; row++) {
+      const cells = Math.min(perRow, MAX_STARS - row * perRow);
+      const rowStars = Math.min(cells, Math.max(0, stars - row * perRow));
+      const y = 750 + row * 30;
+      const startX = W / 2 + ((cells - 1) * gap) / 2;
+      for (let i = 0; i < cells; i++) drawStar(ctx, startX - i * gap, y, r, i < rowStars ? '#D4AC0D' : '#e8dcc0');
+    }
 
     /* الختم */
     const sx = 296, sy = 914;
@@ -1139,40 +1037,13 @@
 
     /* التاريخ */
     ctx.fillStyle = '#5f7280'; ctx.font = '600 23px Cairo, sans-serif';
-    ctx.fillText('التاريخ: ' + arabicDate(), W / 2, 872);
+    ctx.fillText('التاريخ: ' + arabicDate(), W / 2, 884);
 
     /* التذييل */
     ctx.fillStyle = '#1B4F72'; ctx.fillRect(118, H - 132, W - 236, 56);
     ctx.fillStyle = '#F2C94C'; ctx.font = '700 21px Cairo, sans-serif';
     ctx.fillText(CFG.titleFull + '  ·  للتواصل: ' + CFG.phone + '  ·  ' + CFG.siteUrl, W / 2, H - 104);
   }
-  function roundRect(ctx, x, y, w, h, r) {
-    ctx.beginPath();
-    ctx.moveTo(x + r, y);
-    ctx.lineTo(x + w - r, y); ctx.quadraticCurveTo(x + w, y, x + w, y + r);
-    ctx.lineTo(x + w, y + h - r); ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
-    ctx.lineTo(x + r, y + h); ctx.quadraticCurveTo(x, y + h, x, y + h - r);
-    ctx.lineTo(x, y + r); ctx.quadraticCurveTo(x, y, x + r, y);
-    ctx.closePath();
-  }
-  function drawDiamonds(ctx, cx, cy, halfW) {
-    ctx.save();
-    ctx.strokeStyle = 'rgba(27,79,114,.28)'; ctx.lineWidth = 2;
-    ctx.beginPath(); ctx.moveTo(cx - halfW, cy); ctx.lineTo(cx - 40, cy); ctx.stroke();
-    ctx.beginPath(); ctx.moveTo(cx + 40, cy); ctx.lineTo(cx + halfW, cy); ctx.stroke();
-    [[-halfW, 6], [halfW, 6]].forEach(function (d) {
-      ctx.save(); ctx.translate(cx + d[0], cy); ctx.rotate(Math.PI / 4);
-      ctx.fillStyle = '#D4AC0D'; ctx.fillRect(-d[1], -d[1], d[1] * 2, d[1] * 2); ctx.restore();
-    });
-    for (var i = -2; i <= 2; i++) {
-      var sz = i === 0 ? 9 : (Math.abs(i) === 1 ? 6 : 4);
-      ctx.save(); ctx.translate(cx + i * 26, cy); ctx.rotate(Math.PI / 4);
-      ctx.fillStyle = i === 0 ? '#D4AC0D' : 'rgba(212,172,13,.6)';
-      ctx.fillRect(-sz, -sz, sz * 2, sz * 2); ctx.restore();
-    }
-    ctx.restore();
-  }
-
   function drawStar(ctx, cx, cy, r, color) {
     ctx.save(); ctx.translate(cx, cy); ctx.beginPath();
     for (let i = 0; i < 10; i++) {
@@ -1186,9 +1057,14 @@
   }
 
   function certMessage() {
-    /* كل حاجة هنا بتتاخد من إعدادات اللعبة — مفيش اسم صف ثابت في الكود، ومفيش أي درجات */
+    const exRaw = S.exam || { score: 0, total: G.exam.length, grade: '—' };
+  const bestScore = Math.max(exRaw.score || 0, exRaw.best || 0);
+  const ex = { score: bestScore, total: exRaw.total || G.exam.length, grade: exRaw.grade || '—' };
+    /* كل حاجة هنا بتتاخد من إعدادات اللعبة — مفيش اسم صف ثابت في الكود */
     return 'السلام عليكم ' + CFG.teacher + '\nأنا ' + S.name + ' — ' + CFG.gradeFull + '.\n' +
       'خلصت لعبة «' + CFG.titleFull + '»\n' +
+      'النجوم: ' + ar(totalStars()) + ' من ' + ar(MAX_STARS) + '\n' +
+      'الامتحان الشامل: ' + ar(ex.score) + ' من ' + ar(ex.total) + ' — ' + ex.grade + '\n' +
       'اللعبة: https://' + CFG.siteUrl + '/';
   }
   $('#btn-download') && $('#btn-download').addEventListener('click', () => {
@@ -1211,7 +1087,8 @@
   $('#btn-share') && $('#btn-share').addEventListener('click', async () => {
     sfx.tap();
     const cv = $('#cert-canvas');
-    const text = 'أنا ' + S.name + ' وخلصت لعبة «عباقرة الدراسات مع مستر جاد»! العبوا معايا:';
+    const text = 'أنا ' + S.name + ' وخلصت لعبة «عباقرة الدراسات مع مستر جاد»!  ' + totalStars() + ' نجمة ونتيجة الامتحان ' +
+      (S.exam ? S.exam.score + '/' + S.exam.total : '—') + '. العبوا معايا:';
     const url = 'https://mrgad-geostd.github.io/mr-gad-genius-g4/';
     try {
       const blob = await new Promise(res => cv.toBlob(res, 'image/png'));
