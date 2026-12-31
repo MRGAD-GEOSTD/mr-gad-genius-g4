@@ -996,24 +996,9 @@
   const bestScore = Math.max(exRaw.score || 0, exRaw.best || 0);
   const ex = { score: bestScore, total: exRaw.total || G.exam.length, grade: exRaw.grade || '—' };
     ctx.fillStyle = '#2b3d4a'; ctx.font = '600 28px Cairo, sans-serif';
-    ctx.fillText('لإتمامه ' + ar(TOTAL_STAGES) + ' مرحلة من مراحل مراجعة منهج الدراسات الاجتماعية بنجاح،', W / 2, 584);
-    ctx.fillText('وحصوله على ' + ar(totalStars()) + ' نجمة من ' + ar(MAX_STARS) + ' نجمة،', W / 2, 628);
-    ctx.fillText('واجتيازه الامتحان الشامل بنتيجة ' + ar(ex.score) + ' من ' + ar(ex.total) + ' — تقدير: ' + ex.grade, W / 2, 672);
-
-    /* النجوم */
-    ctx.fillStyle = '#8a6b00'; ctx.font = '700 25px Cairo, sans-serif';
-    ctx.fillText('نجوم المراحل', W / 2, 718);
-    /* الشبكة بتتولّد من العدد الأقصى المحسوب فعلًا (مش رقم ثابت)،
-       وكل صف بيترصّ من اليمين للشمال وبيتوسّط حسب عدد خلاياه */
-    const stars = Math.min(totalStars(), MAX_STARS), perRow = 14, gap = 44, r = 12;
-    const rows = Math.ceil(MAX_STARS / perRow);
-    for (let row = 0; row < rows; row++) {
-      const cells = Math.min(perRow, MAX_STARS - row * perRow);
-      const rowStars = Math.min(cells, Math.max(0, stars - row * perRow));
-      const y = 750 + row * 30;
-      const startX = W / 2 + ((cells - 1) * gap) / 2;
-      for (let i = 0; i < cells; i++) drawStar(ctx, startX - i * gap, y, r, i < rowStars ? '#D4AC0D' : '#e8dcc0');
-    }
+    ctx.fillText('لإتمامه مراحل مراجعة منهج الدراسات الاجتماعية بنجاح،', W / 2, 584);
+    ctx.fillText('بجد واجتهاد وحرص على المذاكرة، مع تمنياتنا له بدوام التوفيق والنجاح.', W / 2, 628);
+    ctx.fillText('وتمنياتنا له بمستقبل مشرق بإذن الله.', W / 2, 672);
 
     /* الختم */
     const sx = 296, sy = 914;
